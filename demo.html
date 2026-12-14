@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=9">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=10">
 </head>
 <body>
   <div class="app-shell">
@@ -176,6 +176,28 @@
     </main>
   </div>
 
+  <button id="danffy-launch" type="button" aria-haspopup="dialog" aria-controls="assistant" hidden>
+    <img alt="" src="./assets/danffy/danffy-wave.png">
+    <span id="pending-count"></span>
+  </button>
+  <dialog id="assistant" aria-label="Danffy sales assistant" closedby="any">
+    <div class="preview-tools">
+      <img id="assistant-pose" alt="" src="./assets/danffy/danffy-wave.png">
+      <span>Danffy <small>Sales assistant</small></span>
+      <button type="button" aria-label="Close assistant" id="assistant-close" autofocus>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
+    </div>
+    <div class="assistant-body">
+      <div class="assistant-nav">
+        <button id="assistant-queue" type="button">Queue</button>
+        <button id="assistant-report" type="button">Activity</button>
+      </div>
+      <p id="assistant-storage"></p>
+      <p id="assistant-note" role="status"></p>
+      <div id="assistant-content"></div>
+    </div>
+  </dialog>
   <dialog id="preview" aria-label="Lead preview" closedby="any">
     <div class="preview-tools">
       <span>Lead preview</span>
@@ -198,7 +220,8 @@
         document.documentElement.classList.remove("pointer-focus");
       }
     }, true);
-    let rows = SNAP.rows;
+    let sourceRows = SNAP.rows;
+    let rows = sourceRows;
     let selected = "S-008";
     let leadPage = 0;
     const pageSize = 7;
@@ -227,7 +250,7 @@
       style: "currency", currency: "EUR", notation: "compact", maximumFractionDigits: 2
     }).format(value);
     const shortDate = date => new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", {day:"numeric", month:"short", year:"numeric"});
-    const recommendedAction = row => row.status === "Review required"
+    const recommendedAction = row => row.approval === "Approved" ? row.next_action : row.status === "Review required"
       ? "Confirm scope and ownership before outreach."
       : row.status === "Expired"
         ? "Check whether the tender reopened before follow-up."
@@ -636,13 +659,14 @@
         <div class="facts">${facts.map(([label, value]) => `<div class="fact"><span>${label}</span>${value}</div>`).join("")}</div>
         <section class="next-action" aria-label="Recommended next action">
           <img class="mascot" src="./assets/danffy/danffy-${mascot.pose}.png" alt="${mascot.alt}">
-          <div class="recommendation-copy"><span class="recommendation-label">Danffy’s next step</span>
+          <div class="recommendation-copy"><span class="recommendation-label">${row.approval === "Approved" ? "Approved next step" : "Danffy’s next step"}</span>
             <p>${escapeHtml(advice)}</p>
             <button class="button copy-action" type="button">Copy action</button>
             <div class="copy-status" role="status" aria-live="polite"></div>
           </div>
         </section>
         ${row.error ? `<p class="evidence-meta">${escapeHtml(row.error)}</p>` : ""}
+        ${row.approved_draft ? `<details class="disclosure"><summary>Approved draft</summary><p class="evidence">${escapeHtml(row.approved_draft)}</p></details>` : ""}
         <details class="disclosure"><summary>Source & evidence</summary>
           <p class="evidence-meta">${escapeHtml(row.source || "Source unavailable")} · ${escapeHtml(row.received || "Date unavailable")}</p>
           <blockquote class="evidence">${escapeHtml(sourceText || "No source text supplied.")}</blockquote>
@@ -719,7 +743,205 @@
       }));
     }
 
-    function render() {
+    const decisions = new Map();
+    const planEdits = new Map();
+    const decisionKey = "hydronics.lead-desk.decisions.v1";
+    let storageError = "";
+    let activePlan = null;
+    let reviewingSince = 0;
+    let showingActivity = false;
+
+    function planFor(row) {
+      const checks = [];
+      if (row.status === "Duplicate") checks.push(`Use ${row.canonical_id} as the primary record. Keep ${row.id} as evidence only.`);
+      else if (row.status === "Expired") checks.push("Check the official portal for a reopening before any outreach.");
+      else {
+        if (!row.owner) checks.push("Verify the assigned territory and contact role.");
+        if (row.deadline_unclear || (row.intent === "tender" && !row.deadline)) checks.push("Verify the tender deadline.");
+        if (row.status === "Review required") checks.push("Confirm scope and eligibility before outreach.");
+      }
+      const due = row.deadline && row.status === "Qualified";
+      const action = checks.length ? checks.join(" ") : recommendedAction(row);
+      const topic = row.solution_area?.split(";")[0].replace(/^Explore /i, "") || "hydronic requirements";
+      const draft = row.outreach_allowed === true && row.status === "Qualified" && !checks.length && row.intent !== "tender"
+        ? `Hello${row.organisation ? ` ${row.organisation} team` : ""},\n\n${row.intent === "direct" ? "Thank you for your enquiry." : "We would like to understand your project requirements."} Could we arrange a short discussion about ${topic}${row.city ? ` in ${row.city}` : ""} and your project timeline?\n\nBest regards,\nHydronicS team`
+        : "";
+      const title = !row.owner ? "Assign owner" : checks.length ? "Internal review" : due ? "Deadline follow-up" : draft ? "Prepare outreach" : "Plan follow-up";
+      return {row, title, action, draft, owner:row.owner || "", rank:due ? 0 : checks.length ? 1 : draft ? 2 : 3};
+    }
+
+    function plans() {
+      return sourceRows.filter(row => row.status !== "Not relevant").map(planFor).sort((a,b) =>
+        a.rank - b.rank || (a.row.deadline || "9999").localeCompare(b.row.deadline || "9999") ||
+        (b.row.score ?? 0) - (a.row.score ?? 0));
+    }
+
+    // Only the bundled dataset persists. Uploaded workbooks and manual IDs can be replaced.
+    function restoreDecisions() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(decisionKey) || "[]");
+        if (!Array.isArray(saved)) throw new Error("Invalid decision history");
+        for (const item of saved) {
+          const row = sourceRows.find(row => row.id === item.id);
+          if (!row || item.source !== JSON.stringify(row)) continue;
+          if (!["Approved","Rejected"].includes(item.state) ||
+              ![item.owner,item.action,item.draft].every(value => typeof value === "string") ||
+              !Number.isFinite(item.seconds) || !Number.isFinite(item.time)) throw new Error("Invalid decision");
+          decisions.set(item.id, item);
+        }
+      } catch (error) {
+        storageError = `Cannot load decisions: ${error.message}. Changes are session only.`;
+      }
+    }
+
+    function applyDecisions(keepFilters = false) {
+      const owners = new Map(sourceRows.filter(row => row.owner).map(row => [row.owner,row.owner_email]));
+      rows = sourceRows.map(row => {
+        const item = decisions.get(row.id);
+        if (!item) return row;
+        if (item.state === "Rejected") return {...row, approval:item.state};
+        return {...row, approval:item.state, owner:item.owner, owner_email:owners.get(item.owner) || "",
+          next_action:item.action, approved_draft:item.draft};
+      });
+      render(keepFilters);
+      const pending = plans().filter(plan => !decisions.has(plan.row.id));
+      $("danffy-launch").hidden = false;
+      $("danffy-launch").setAttribute("aria-label", `Open Danffy · ${pending.length} pending actions`);
+      $("danffy-launch").querySelector("img").src = `./assets/danffy/danffy-${danffy(pending[0]?.row).pose}.png`;
+      $("pending-count").textContent = pending.length;
+      $("pending-count").hidden = !pending.length;
+      if ($("assistant").open) drawAssistant();
+    }
+
+    function saveDecision(id, decision) {
+      planEdits.delete(id);
+      if (decision) decisions.set(id, decision);
+      else decisions.delete(id);
+      if (sourceRows === SNAP.rows && !storageError) {
+        try {
+          localStorage.setItem(decisionKey, JSON.stringify([...decisions.values()]));
+        } catch (error) {
+          storageError = `Cannot save decisions: ${error.message}. Changes are session only.`;
+        }
+      }
+      $("assistant-note").textContent = `${id} · ${decision?.state || "Returned to queue"}`;
+      activePlan = null;
+      applyDecisions(true);
+      if (decision?.state === "Approved" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        $("assistant-pose").animate([{transform:"none"},{transform:"translateY(-6px) rotate(9deg)"},{transform:"none"}], {duration:420});
+      }
+    }
+
+    function drawAssistant() {
+      const all = plans();
+      const pending = all.filter(plan => !decisions.has(plan.row.id));
+      const content = $("assistant-content");
+      $("assistant-queue").textContent = `Queue · ${pending.length}`;
+      $("assistant-queue").setAttribute("aria-pressed", String(!showingActivity));
+      $("assistant-report").setAttribute("aria-pressed", String(showingActivity));
+      $("assistant-storage").textContent = storageError || (sourceRows === SNAP.rows
+        ? "Saved in this browser · No messages sent" : "Session only · No messages sent");
+      activePlan = pending.find(plan => plan.row.id === activePlan?.row.id) || pending[0];
+      $("assistant-pose").src = `./assets/danffy/danffy-${danffy(showingActivity ? null : activePlan?.row).pose}.png`;
+      $("assistant").scrollTop = 0;
+      if (showingActivity) {
+        const history = [...decisions.values()].sort((a,b) => b.time - a.time);
+        const approved = history.filter(item => item.state === "Approved");
+        const avg = history.length ? `${Math.round(history.reduce((sum,item) => sum + item.seconds,0) / history.length)}s` : "—";
+        const stats = [["Approved",approved.length],["Edited",approved.filter(item => item.edited).length],
+          ["Rejected",history.length - approved.length],["Avg. time to decide",avg]];
+        content.innerHTML = `<h2>Automation activity</h2>
+          <progress value="${history.length}" max="${all.length || 1}"></progress>
+          <p>${history.length} of ${all.length} plans reviewed</p>
+          <div class="assistant-stats">${stats.map(([name,value]) => `<div><strong>${value}</strong>${name}</div>`).join("")}</div>
+          ${history.map((item,index) => {
+            const row = sourceRows.find(row => row.id === item.id);
+            return `<details class="disclosure"><summary><span>${escapeHtml(row.organisation || row.id)}<small>${escapeHtml(row.id)} · ${item.state}${item.edited ? " with edits" : ""}</small></span></summary>
+              <small>${escapeHtml(new Date(item.time).toLocaleString())}</small>
+              <p>${escapeHtml(item.owner || "Unassigned")} · ${escapeHtml(item.action)}</p>
+              ${item.draft ? `<p class="evidence">${escapeHtml(item.draft)}</p><button class="button" data-copy="${index}">Copy draft</button>` : ""}
+              <button class="button" data-undo="${index}">Undo decision</button></details>`;
+          }).join("")}`;
+        content.querySelectorAll("[data-undo]").forEach(button => button.onclick = () => saveDecision(history[button.dataset.undo].id, null));
+        content.querySelectorAll("[data-copy]").forEach(button => button.onclick = () =>
+          copyNextStep(history[button.dataset.copy].draft, $("assistant-note"), "Draft"));
+        return;
+      }
+      if (!activePlan) {
+        content.innerHTML = `<h2>All caught up</h2><p>No pending actions across your leads.</p>`;
+        return;
+      }
+      reviewingSince = performance.now();
+      const {row, title, action, draft, owner} = activePlan;
+      const edits = planEdits.get(row.id) || activePlan;
+      const names = [...new Set(sourceRows.map(item => item.owner).filter(Boolean))].sort();
+      content.innerHTML = `<select id="plan-picker" aria-label="Pending actions">${pending.map((plan,index) =>
+        `<option value="${index}" ${plan === activePlan ? "selected" : ""}>${escapeHtml(plan.row.id)} · ${escapeHtml(plan.row.organisation || plan.title)}</option>`).join("")}</select>
+        <div class="plan-heading">${statusTag(row.status)} <strong>${title}</strong></div>
+        <h2>${escapeHtml(row.organisation || row.id)}</h2>
+        <p>${escapeHtml([row.country,row.segment,row.deadline && shortDate(row.deadline),row.value_eur != null && budget(row.value_eur)].filter(Boolean).join(" · "))}</p>
+        <details class="disclosure"><summary>Why this plan?</summary>
+          <p>${escapeHtml(row.reason)} ${escapeHtml(row.routing_reason)}</p>
+          <blockquote class="evidence">${escapeHtml(row.text)}</blockquote>
+          ${row.solution_area ? `<p>${escapeHtml(row.solution_area)}</p>` : ""}
+          <button class="button" id="plan-preview">View lead</button></details>
+        <form id="plan-form">
+          <label>Owner${names.length ? `<select id="plan-owner" required><option value="">Choose owner</option>${names.map(name =>
+            `<option ${name === edits.owner ? "selected" : ""}>${escapeHtml(name)}</option>`).join("")}</select>`
+            : `<input id="plan-owner" required pattern=".*\\S.*" value="${escapeHtml(edits.owner)}">`}</label>
+          <label>Next step<textarea id="plan-action" required rows="3">${escapeHtml(edits.action)}</textarea></label>
+          ${draft ? `<label>Email draft<textarea id="plan-draft" required rows="7">${escapeHtml(edits.draft)}</textarea></label>` : ""}
+          <div class="plan-buttons"><button class="button primary" type="submit">Approve plan</button>
+          <button class="button" type="button" id="reject-plan">Reject</button></div>
+        </form>`;
+      $("plan-form").oninput = () => planEdits.set(row.id, {
+        owner:$("plan-owner").value, action:$("plan-action").value, draft:$("plan-draft")?.value || ""
+      });
+      $("plan-picker").onchange = event => {
+        activePlan = pending[event.target.value];
+        drawAssistant();
+        $("plan-picker").focus();
+      };
+      $("plan-preview").onclick = () => previewLeads([row]);
+      function decide(approved) {
+        const editedOwner = approved ? $("plan-owner").value.trim() : owner;
+        const editedAction = approved ? $("plan-action").value.trim() : action;
+        const editedDraft = approved ? $("plan-draft")?.value.trim() || "" : "";
+        if (approved && (!editedAction || (draft && !editedDraft))) {
+          $("assistant-note").textContent = "Enter a next step and complete any draft before approving.";
+          return;
+        }
+        saveDecision(row.id, {id:row.id, source:JSON.stringify(row), time:Date.now(),
+          seconds:Math.round((performance.now() - reviewingSince) / 1000),
+          state:approved ? "Approved" : "Rejected", owner:editedOwner, action:editedAction, draft:editedDraft,
+          edited:approved && (editedOwner !== owner || editedAction !== action || editedDraft !== draft)});
+      }
+      $("plan-form").onsubmit = event => { event.preventDefault(); decide(true); };
+      $("reject-plan").onclick = () => decide(false);
+      if ($("assistant-note").textContent) {
+        const buttons = $("plan-form").querySelectorAll("button");
+        buttons.forEach(button => button.disabled = true);
+        setTimeout(() => buttons.forEach(button => button.disabled = false), 450);
+      }
+    }
+
+    $("danffy-launch").onclick = () => {
+      showingActivity = false;
+      $("assistant-note").textContent = "";
+      drawAssistant();
+      $("assistant").showModal();
+    };
+    $("assistant-close").onclick = () => $("assistant").close();
+    $("assistant").onkeydown = event => {
+      if (event.key === "Escape" && !event.isComposing) {
+        event.preventDefault();
+        $("assistant").close();
+      }
+    };
+    $("assistant-queue").onclick = () => { showingActivity = false; drawAssistant(); };
+    $("assistant-report").onclick = () => { showingActivity = true; drawAssistant(); };
+
+    function render(keepFilters = false) {
       const segments = [...new Set(rows.map(row => row.segment).filter(Boolean))].sort();
       const currentSegment = $("segment").value;
       $("segment").innerHTML = '<option value="">All segments</option>'
@@ -735,7 +957,7 @@
       if (currentOwner === "Unassigned" || owners.includes(currentOwner)) $("owner").value = currentOwner;
       const sources = [...new Set(rows.map(row => row.source).filter(Boolean))].sort();
       $("source").innerHTML = '<option value="">All sources</option>' + sources.map(name => `<option>${escapeHtml(name)}</option>`).join("");
-      filters.clear();
+      if (!keepFilters) filters.clear();
       renderReport();
       renderFollowups();
       renderTeam();
@@ -750,7 +972,7 @@
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     }
 
-    async function copyNextStep(text, output) {
+    async function copyNextStep(text, output, label = "Next step") {
       try {
         if (navigator.clipboard && window.isSecureContext) {
           await navigator.clipboard.writeText(text);
@@ -759,20 +981,20 @@
           field.value = text;
           field.style.position = "fixed";
           field.style.opacity = "0";
-          ($("preview").open ? $("preview") : document.body).appendChild(field);
+          (document.querySelector("dialog[open]") || document.body).appendChild(field);
           field.select();
           const copied = document.execCommand("copy");
           field.remove();
           if (!copied) throw new Error("Clipboard unavailable");
         }
-        output.textContent = "Next step copied.";
+        output.textContent = `${label} copied.`;
       } catch {
-        output.textContent = "Copy failed. Select the next-step text and copy it.";
+        output.textContent = "Copy failed. Select the text and copy it manually.";
       }
     }
 
     function exportLeads() {
-      const fields = ["id", "organisation", "country", "city", "segment", "status", "score", "priority", "owner", "owner_email", "deadline", "value_eur", "source", "next_action"];
+      const fields = ["id", "organisation", "country", "city", "segment", "status", "score", "priority", "owner", "owner_email", "deadline", "value_eur", "source", "next_action", "approval", "approved_draft"];
       const quote = value => {
         let text = String(value ?? "");
         if (/^[\s]*[=+\-@]/.test(text)) text = "'" + text;
@@ -923,13 +1145,17 @@
         text: $("text").value
       });
       if (result) {
-        rows = [...result.rows, ...rows.filter(row => !result.rows.some(item => item.id === row.id))];
+        sourceRows = [...result.rows, ...sourceRows.filter(row => !result.rows.some(item => item.id === row.id))];
+        for (const row of result.rows) {
+          decisions.delete(row.id);
+          planEdits.delete(row.id);
+        }
         selected = result.rows[0]?.id || "";
         $("stage").value = "";
         $("search").value = "";
         $("segment").value = "";
         $("owner").value = "";
-        render();
+        applyDecisions();
         showView("leads");
       }
     });
@@ -951,20 +1177,23 @@
       }
       const result = await request("/api/analyze", data);
       if (result) {
-        rows = result.rows;
-        selected = rows[0]?.id || "";
+        sourceRows = result.rows;
+        decisions.clear();
+        planEdits.clear();
+        selected = sourceRows[0]?.id || "";
         $("stage").value = "";
         $("search").value = "";
         $("segment").value = "";
         $("owner").value = "";
-        render();
+        applyDecisions();
         showView("leads");
       }
     });
 
     const isLocalApp = location.hostname === "127.0.0.1" || location.hostname === "localhost";
     $("add-button").hidden = !isLocalApp;
-    render();
+    restoreDecisions();
+    applyDecisions();
     if (isLocalApp) {
       fetch("/api/health").then(response => response.json()).then(health => {
         if (!health.live) return;
