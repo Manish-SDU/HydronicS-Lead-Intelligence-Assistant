@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=14">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=15">
 </head>
 <body>
   <div class="app-shell">
@@ -203,6 +203,7 @@
       </div>
       <p id="assistant-note" role="status"></p>
       <div id="assistant-chart"></div>
+      <div id="learning"></div>
       <div id="assistant-content"></div>
     </div>
   </dialog>
@@ -914,9 +915,43 @@
       return {row, title, action, draft, owner:row.owner || "", rank:due ? 0 : checks.length ? 1 : draft ? 2 : 3};
     }
 
+    const preferences = new Map();
+    let examples = 0;
+
+    function features(row) {
+      return ["segment", "intent", "source"].filter(key => row[key] && row[key] !== "none" && row[key] !== "Not relevant")
+        .map(key => `${key}:${row[key]}`);
+    }
+
+    function preference(keys) {
+      return keys.reduce((sum,key) => sum + (preferences.get(key) || 0), 0);
+    }
+
+    // Refit regularized logistic regression from current labels so undo leaves no residual influence.
+    function learnPreferences() {
+      preferences.clear();
+      const training = sourceRows.filter(row => stages.includes(row.status) && decisions.has(row.id))
+        .map(row => ({keys:features(row), label:Number(decisions.get(row.id).state === "Approved")}))
+        .filter(item => item.keys.length);
+      examples = training.length;
+      if (!examples) return;
+      for (let step = 0; step < 20; step++) {
+        const gradients = new Map();
+        for (const {keys,label} of training) {
+          const error = label - 1 / (1 + Math.exp(-preference(keys)));
+          for (const key of keys) gradients.set(key, (gradients.get(key) || 0) + error);
+        }
+        for (const [key,gradient] of gradients) {
+          const weight = preferences.get(key) || 0;
+          preferences.set(key, weight + (gradient - weight) / (examples + 1));
+        }
+      }
+    }
+
     function plans() {
       return sourceRows.filter(row => row.status !== "Not relevant").map(planFor).sort((a,b) =>
         a.rank - b.rank || (a.row.deadline || "9999").localeCompare(b.row.deadline || "9999") ||
+        (a.rank >= 2 && preference(features(b.row)) - preference(features(a.row))) ||
         (b.row.score ?? 0) - (a.row.score ?? 0));
     }
 
@@ -946,6 +981,7 @@
     }
 
     function applyDecisions(keepFilters = false) {
+      learnPreferences();
       const owners = new Map(sourceRows.filter(row => row.owner).map(row => [row.owner,row.owner_email]));
       rows = sourceRows.map(row => {
         const item = decisions.get(row.id);
@@ -1037,6 +1073,51 @@
       });
     }
 
+    function resetDecisions() {
+      if (sourceRows === SNAP.rows) {
+        try {
+          localStorage.removeItem(decisionKey);
+          storageError = "";
+        } catch (error) {
+          $("assistant-note").textContent = `Cannot clear saved decisions: ${error.message}`;
+          return;
+        }
+      }
+      decisions.clear();
+      planEdits.clear();
+      activePlan = null;
+      queueRank = null;
+      showingActivity = false;
+      showAllFollowups = false;
+      applyDecisions();
+      $("assistant-note").textContent = "Reset complete · All plans pending";
+    }
+
+    function drawLearning() {
+      const panel = $("learning");
+      const personal = activePlan && activePlan.rank >= 2 && !showingActivity;
+      const score = personal ? preference(features(activePlan.row)) : 0;
+      const label = !examples ? "Learning from your reviews" : score > 0.001 ? "Preference boost"
+        : score < -0.001 ? "Lower preference" : "Standard priority";
+      panel.innerHTML = `<details class="disclosure"><summary>${label} · ${examples} ${examples === 1 ? "example" : "examples"}</summary>
+        <small>Approvals and rejections teach Danffy how to order drafts and follow-ups by market, intent and source. Deadlines and checks stay first.</small>
+        ${personal ? features(activePlan.row).map(key => {
+          const weight = preferences.get(key) || 0;
+          const value = key.slice(key.indexOf(":") + 1);
+          return `<span class="preference-factor">${escapeHtml(key.startsWith("intent:") ? intentLabels[value] || value : value)}
+            <b>${weight > 0.001 ? "Higher" : weight < -0.001 ? "Lower" : "Neutral"}</b></span>`;
+        }).join("") : ""}</details>
+        ${showingActivity ? `<button class="button" id="reset-decisions" type="button">Reset decisions</button>` : ""}`;
+      if (showingActivity) $("reset-decisions").onclick = () => {
+        panel.innerHTML = `<p>Clear all decisions, edits, tasks, links and learned preferences for this dataset? This cannot be undone.</p>
+          <div class="plan-buttons"><button class="button" id="cancel-reset">Cancel</button>
+          <button class="button primary" id="confirm-reset">Reset all</button></div>`;
+        $("cancel-reset").onclick = drawLearning;
+        $("confirm-reset").onclick = resetDecisions;
+        $("cancel-reset").focus();
+      };
+    }
+
     function drawAssistant() {
       const all = plans();
       const outstanding = all.filter(plan => !decisions.has(plan.row.id));
@@ -1050,6 +1131,7 @@
       $("assistant-storage").textContent = storageError || (sourceRows === SNAP.rows
         ? "Local only · No auto-send" : "Session only · No auto-send");
       activePlan = pending.find(plan => plan.row.id === activePlan?.row.id) || pending[0];
+      drawLearning();
       $("assistant-pose").innerHTML = mascotArt(showingActivity ? null : activePlan?.row);
       $("assistant").scrollTop = 0;
       if (showingActivity) {

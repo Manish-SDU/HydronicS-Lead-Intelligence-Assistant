@@ -292,6 +292,12 @@ button.queue-bar:is(:hover,[aria-pressed=true]) b { transform:scaleY(1.35); }
 .plan-buttons { padding:6px 0; }
 .plan-buttons .primary { flex:1; }
 .assistant-stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:16px 0; }
+#learning { margin-bottom:12px; font-size:13px; }
+#learning .disclosure { border:0; background:var(--surface-muted); border-radius:12px; padding:0 12px; }
+#learning .disclosure[open] { padding-bottom:10px; }
+#learning .preference-factor { display:flex; justify-content:space-between; gap:8px; margin-top:6px; overflow-wrap:anywhere; }
+#learning .preference-factor b { color:var(--data); }
+#reset-decisions { margin-top:8px; color:var(--brand-dark); }
 .assistant-stats div { background:var(--surface-muted); border-radius:14px; padding:14px; color:var(--muted); font-size:12px; }
 .assistant-stats strong { display:block; color:var(--ink); font-size:24px; }
 @media (prefers-reduced-motion:no-preference) {
