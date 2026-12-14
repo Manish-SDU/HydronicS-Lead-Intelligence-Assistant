@@ -10,6 +10,7 @@ PAGE=ROOT/'demo.html'
 ASSETS={
     '/assets/dashboard.css':ROOT/'assets'/'dashboard.css',
     '/assets/danfoss-logo.svg':ROOT/'assets'/'danfoss-logo.svg',
+    '/assets/danfoss-favicon.ico':ROOT/'assets'/'danfoss-favicon.ico',
     '/assets/danffy/danffy-result.png':ROOT/'assets'/'danffy'/'danffy-result.png',
     '/assets/danffy/danffy-wave.png':ROOT/'assets'/'danffy'/'danffy-wave.png',
     '/assets/danffy/danffy-wrench.png':ROOT/'assets'/'danffy'/'danffy-wrench.png',
@@ -22,7 +23,7 @@ class Handler(BaseHTTPRequestHandler):
         path=urlsplit(self.path).path
         if path=='/':self.respond(200,PAGE.read_bytes(),'text/html; charset=utf-8')
         elif path in ASSETS:
-            mime='text/css' if path.endswith('.css') else ('image/svg+xml' if path.endswith('.svg') else 'image/png')
+            mime='text/css' if path.endswith('.css') else ('image/svg+xml' if path.endswith('.svg') else ('image/x-icon' if path.endswith('.ico') else 'image/png'))
             self.respond(200,ASSETS[path].read_bytes(),mime)
         elif path=='/api/health':self.respond(200,{'live':True,'model':os.getenv('LLM_MODEL','qwen2.5:7b'),'endpoint':os.getenv('LLM_ENDPOINT','http://localhost:11434/v1')})
         else:self.respond(404,{'error':'Not found'})
