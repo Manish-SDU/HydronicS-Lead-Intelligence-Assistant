@@ -1,17 +1,657 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HydronicS Lead Intelligence</title><style>
-:root{--ink:#172a38;--muted:#60717e;--line:#dce4e8;--accent:#b51e31;--bg:#f4f6f7;--green:#146b55}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,Segoe UI,Arial,sans-serif}header{background:#fff;border-bottom:1px solid var(--line);padding:22px max(24px,calc((100vw - 1360px)/2));display:flex;justify-content:space-between;align-items:center;gap:20px}header h1{font-size:24px;margin:0;font-weight:650;letter-spacing:-.7px}small,.muted{color:var(--muted)}.eyebrow{font-size:11px;font-weight:750;letter-spacing:1.6px;color:var(--accent);text-transform:uppercase}main{max-width:1360px;margin:auto;padding:22px 24px 40px}.notice{border-left:3px solid var(--accent);background:white;padding:13px 15px;margin-bottom:18px}.metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:20px}.metric,.panel{background:#fff;border:1px solid var(--line);border-radius:8px}.metric{padding:14px}.metric strong{display:block;font-size:27px;font-weight:650;letter-spacing:-1px}.panel{padding:18px}.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin:0 0 16px}.tabs button{border:0;background:none;color:var(--muted);border-radius:0;padding:12px 14px}.tabs button.active{border-bottom:3px solid var(--accent);color:var(--ink);font-weight:700}.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}.filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.filters input{flex:1;min-width:100px}input,select,textarea,button{font:inherit;border:1px solid #c8d3d9;border-radius:5px;padding:8px 10px;background:#fff;color:var(--ink)}button{cursor:pointer;font-weight:600}button.primary{background:var(--accent);border-color:var(--accent);color:white}button:disabled{opacity:.5;cursor:default}table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;color:var(--muted);font-size:10px;letter-spacing:.5px;text-transform:uppercase;padding:10px 6px;border-bottom:1px solid var(--line)}td{padding:11px 6px;border-bottom:1px solid #e8edef;vertical-align:top}tr[data-id]{cursor:pointer}tr[data-id]:hover,tr.selected{background:#fbeef0}tr:focus{outline:2px solid var(--accent)}.name{font-weight:650}.tag{display:inline-block;font-size:11px;font-weight:650;padding:2px 6px;border-radius:4px;background:#e8eef1;color:#405761}.tag.Qualified{background:#e5f4ed;color:var(--green)}.tag.Review{background:#fff0d6;color:#885805}.score{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}.high{color:var(--accent)}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0}.item{border-bottom:1px solid var(--line);padding-bottom:10px}.item strong{display:block;font-size:15px}.cardhead h2{margin:4px 0 8px;line-height:1.2;font-size:22px}.section{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.section h3{margin:0 0 6px;font-size:13px}.section p{margin:0 0 8px}.evidence{background:#f5f7f8;padding:10px;border-left:3px solid #9aadb8;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}.bar{height:6px;background:#e8edef;border-radius:4px;overflow:hidden}.bar span{display:block;height:100%;background:#738e9b}.bars{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.formgrid label{display:flex;flex-direction:column;gap:5px}.formgrid .wide{grid-column:1/-1}textarea{min-height:100px;width:100%}.tablewrap{overflow:auto;max-height:640px}h2,h3{margin-top:0}.error{color:#a21c2b}a{color:#245e84}footer{margin-top:24px;color:var(--muted);font-size:12px}.hidden{display:none!important}@media(max-width:950px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(3,1fr)}header{display:block}.formgrid{grid-template-columns:1fr}}@media print{.tabs,.filters,.actions,#controls{display:none}.grid{display:block}.tablewrap{max-height:none}}
-</style></head><body><header><div><div class="eyebrow">HydronicS Sales Enablement · Interview prototype</div><h1>Lead Intelligence Assistant</h1><small>From scattered signals to actionable opportunities</small></div><div id="connection" class="muted">Offline demonstration snapshot</div></header><main><div class="notice" id="notice"></div><div class="metrics" id="metrics"></div><nav class="tabs" aria-label="Views"><button data-tab="inbox" class="active">Lead inbox</button><button data-tab="review">Review queue</button><button data-tab="new">New signal / upload</button><button data-tab="method">Method &amp; tests</button></nav><section id="inbox" class="grid"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h2 style="margin:0;font-size:17px">Signal inbox</h2><small id="resultCount"></small></div><button id="export">Export CSV</button></div><div class="filters"><input id="search" placeholder="Search signals" aria-label="Search signals"><select id="segment" aria-label="Segment"></select><select id="status" aria-label="Status"></select><select id="owner" aria-label="Owner"></select></div><div class="tablewrap"><table><thead><tr><th>Opportunity / source</th><th>Status</th><th>Score</th><th>Owner</th></tr></thead><tbody id="table"></tbody></table></div></div><div class="panel" id="detail"></div></section><section id="review" class="hidden panel"><h2>Human review queue</h2><p class="muted">Resolve ambiguity and missing information before outreach. Review records have not been approved by a sales employee.</p><div id="reviewList"></div></section><section id="new" class="hidden panel"><h2>Process signals</h2><p id="liveHelp" class="muted"></p><div id="controls"><div class="formgrid"><label>Reference date<input type="date" id="ref" value="2026-12-07"></label><label>Classifier<select id="mode"><option value="offline">Offline rules (not AI)</option><option value="llm">Live LLM / cache</option></select></label><label class="wide">Optional workbook upload<input type="file" id="file" accept=".xlsx"></label></div><div class="actions"><button class="primary" id="process">Process workbook</button><label><input id="force" type="checkbox"> Bypass LLM cache</label></div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3>Try a fictional, previously unseen signal</h3><div class="formgrid"><label>Organisation<input id="org" value="Example Office GmbH"></label><label>Country<input id="country" value="Germany"></label><label>City<input id="city" value="Munich"></label><label>Contact role<input id="role" value="Project manager"></label><label class="wide">Signal text<textarea id="text">Tender: hydronic balancing of office heating. Deadline 15 Jan 2027.</textarea></label></div><div class="actions"><button class="primary" id="classify">Classify new signal</button></div></div><p id="requestStatus" role="status"></p><div id="newResult"></div></section><section id="method" class="hidden panel"><h2>Explainable by design</h2><p>Unstructured input → LLM interpretation or offline rules → validated evidence → deterministic scoring, routing and deadline checks → human review. The live model is not responsible for assigning employees or calculating scores.</p><h3>Priority framework</h3><div class="bars" id="methodBars"></div><p>High ≥ 75; medium ≥ 50; low &lt; 50. Status overrides score: expired, duplicate and review records are not ready for outreach. Project value is not predicted revenue.</p><h3>Verified implementation checks</h3><div id="evaluation"></div><p class="muted">Sample-informed manual baseline, not an independent benchmark. No live model results are included. Evidence matching confirms literal presence only, not semantic truth.</p><h3>Production next steps</h3><p>Validate territory rules and weights with sales, expand multilingual evaluation, integrate approved sources and CRM, and add privacy controls, review workflows and audit logging.</p></section><footer>Fictional interview data only · No actual messages are sent · Not an official Danfoss product</footer></main>
-<script type="application/json" id="snapshot">__SNAPSHOT__</script><script>
-const SNAP=JSON.parse(document.getElementById('snapshot').textContent);let rows=SNAP.rows,selected='S-008',live=false;const $=id=>document.getElementById(id);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const money=v=>v==null?'Unknown':new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(v);const unknown=v=>v||'Unknown';const stat=s=>`<span class="tag ${esc(s.split(' ')[0])}">${esc(s)}</span>`;
-function count(){let n=s=>rows.filter(r=>r.status===s).length;return [['Raw signals',rows.length],['Unique relevant',rows.filter(r=>r.segment!=='Not relevant'&&r.status!=='Duplicate').length],['Qualified',n('Qualified')],['Nurture',n('Nurture')],['Review required',n('Review required')],['Duplicates / expired',n('Duplicate')+' / '+n('Expired')]]}
-function refresh(){ $('notice').innerHTML=`<strong>${esc([...new Set(rows.map(r=>r.origin))].join(' · ')||'No signals')}</strong> · Reference date ${esc(rows[0]?.reference_date||'—')} · No automatic outreach. ${live?'Local server connected.':'Snapshot: live classification requires launching webapp.py.'}`;$('metrics').innerHTML=count().map(([k,v])=>`<div class="metric"><small>${esc(k)}</small><strong>${esc(v)}</strong></div>`).join(''); for(let k of ['segment','status','owner']){let old=$(k).value;let opts=[...new Set(rows.map(r=>r[k]).filter(Boolean))].sort();$(k).innerHTML=`<option value="">All ${k==='status'?'statuses':k+'s'}</option>`+opts.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('');if(opts.includes(old))$(k).value=old;}render(); $('reviewList').innerHTML=rows.filter(r=>r.status==='Review required').map(r=>`<div class="section"><strong>${esc(r.id)} · ${esc(r.organisation||'Unknown organisation')}</strong><p>${esc(r.reason)}</p><p>${esc(r.next_action)}</p><button data-open="${esc(r.id)}">Open lead card</button></div>`).join('')||'<p>No review items.</p>';document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{selected=b.dataset.open;['segment','status','owner','search'].forEach(x=>$(x).value='');tab('inbox');render()});}
-function filtered(){let term=$('search').value.toLowerCase();return rows.filter(r=>['segment','status','owner'].every(k=>!$(k).value||r[k]===$(k).value)&&[r.id,r.organisation,r.country,r.city,r.text].some(x=>String(x).toLowerCase().includes(term))).sort((a,b)=>(b.status==='Qualified')-(a.status==='Qualified')||(b.score??-1)-(a.score??-1)||a.id.localeCompare(b.id))}
-function render(){let rs=filtered();if(!rs.some(r=>r.id===selected))selected=rs[0]?.id;$('resultCount').textContent=`${rs.length} of ${rows.length} signals · qualified first`; $('table').innerHTML=rs.map(r=>`<tr tabindex="0" data-id="${esc(r.id)}" class="${r.id===selected?'selected':''}"><td><div class="name">${esc(r.organisation||'Unknown organisation')}</div><small>${esc(r.id)} · ${esc(r.country)} · ${esc(r.segment)}</small></td><td>${stat(r.status)}</td><td class="score ${r.score>=75&&r.status==='Qualified'?'high':''}">${r.score??'—'}</td><td>${esc(r.owner||'—')}</td></tr>`).join('');document.querySelectorAll('tr[data-id]').forEach(tr=>{tr.onclick=()=>{selected=tr.dataset.id;render()};tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tr.click()}}});$('detail').innerHTML=selected?card(rs.find(r=>r.id===selected)):'<p>No matching signals.</p>';bindFeedback($('detail'));}
-function card(r){if(!r)return '';const section=(title,body)=>`<div class="section"><h3>${title}</h3>${body}</div>`;const item=(k,v)=>`<div class="item"><small>${k}</small><strong>${esc(v)}</strong></div>`;return `<div class="cardhead"><small>${esc(r.id)} · ${esc(r.country)} / ${esc(r.city)}</small><h2>${esc(r.organisation||'Unknown organisation')}</h2>${stat(r.status)} <small>${esc(r.origin)}</small></div><div class="split">${item('Priority',r.score==null?'Not scored':r.score+'/100 · '+r.priority)}${item('Deadline',r.deadline?`${r.deadline} (${r.days_remaining} days)`: 'Unknown')}${item('Project value',money(r.value_eur))}${item('Owner',r.owner||'Unassigned')}</div><small>Estimated project value is not Danfoss revenue.</small>${section('Classification',`<p><b>${esc(r.segment)}</b> · ${esc(r.reason)}</p>`)}${section('Score breakdown',r.score==null?'<p>Relevance not established.</p>':`<div class="bars">${Object.entries(r.points).map(([k,v])=>`<div><small>${esc(k)}: ${v}/${({fit:35,intent:25,urgency:25,information:15})[k]}</small><div class="bar"><span style="width:${v/({fit:35,intent:25,urgency:25,information:15})[k]*100}%"></span></div></div>`).join('')}</div><p style="margin-top:8px">${esc(r.priority_reason)}</p>`)}${section('Routing & next action',`<p>${esc(r.routing_reason)}</p><p><strong>${esc(r.next_action)}</strong></p><p>${esc(r.solution_area)}</p>`)}${section('Supporting evidence',r.supporting_evidence.map(ev=>`<small>${esc(ev.id)} · ${esc(ev.source)}</small>${ev.quotes.map(q=>`<div class="evidence">${esc(q)}</div>`).join('')}`).join(''))}${section('Original signal',`<div class="evidence">${esc(r.text)}</div><p class="muted">Contact role: ${esc(unknown(r.contact_role))} · Received: ${esc(unknown(r.received))} · Canonical ID: ${esc(r.canonical_id)}</p>`)}${r.solution_sources.length?section('Public solution references',r.solution_sources.map(s=>`<p><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a> — ${esc(s.scope)}</p>`).join('')):''}${r.error?section('Model failure',`<p class="error">${esc(r.error)}</p>`):''}<div class="actions"><button data-feedback="good" data-signal="${esc(r.id)}">Mark useful</button><button data-feedback="bad" data-signal="${esc(r.id)}">Flag for correction</button></div><small class="muted">Feedback exports locally; it does not retrain the model.</small>`}
-function download(name,data,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}function bindFeedback(root){root.querySelectorAll('[data-feedback]').forEach(b=>b.onclick=()=>download('feedback-'+b.dataset.signal+'.json',JSON.stringify({id:b.dataset.signal,feedback:b.dataset.feedback,recorded_at:new Date().toISOString()},null,2),'application/json'))}
-function tab(id){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));['inbox','review','new','method'].forEach(s=>$(s).classList.toggle('hidden',s!==id))}document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));['segment','status','owner','search'].forEach(k=>$(k).addEventListener(k==='search'?'input':'change',render));$('export').onclick=()=>{let cols=['id','organisation','country','segment','status','score','priority','owner','deadline','value_eur','canonical_id','next_action','origin'];let q=v=>{let s=String(v??'');if(/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};download('filtered-leads.csv','\ufeff'+[cols.join(','),...filtered().map(r=>cols.map(k=>q(r[k])).join(','))].join('\r\n'),'text/csv')};
-$('methodBars').innerHTML=Object.entries({Fit:35,Intent:25,Urgency:25,Information:15}).map(([k,v])=>`<div><small>${k} · ${v} points</small><div class="bar"><span style="width:${v*2}%"></span></div></div>`).join('');$('evaluation').innerHTML=`<p><strong>${SNAP.evaluation.results.segment}/${SNAP.evaluation.n}</strong> segment agreement; <strong>${SNAP.evaluation.results.owner}/${SNAP.evaluation.n}</strong> owner agreement; <strong>${SNAP.evaluation.verbatim_evidence_checks}/${SNAP.evaluation.n}</strong> verbatim evidence checks.</p><p>${esc(SNAP.testSummary)}</p>`;
-async function request(path,data){$('requestStatus').textContent='Processing...';$('process').disabled=$('classify').disabled=true;try{let res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});let j=await res.json();if(!res.ok)throw Error(j.error);$('requestStatus').textContent=`Completed ${j.rows.length} signal(s). Mode: ${[...new Set(j.rows.map(r=>r.origin))].join(', ')}`;return j}catch(e){$('requestStatus').textContent='Error: '+e.message;return null}finally{$('process').disabled=$('classify').disabled=false}}
-function options(){return {mode:$('mode').value,reference_date:$('ref').value,force:$('force').checked}}$('process').onclick=async()=>{let data=options(),file=$('file').files[0];if(file){if(file.size>5e6){$('requestStatus').textContent='Workbook exceeds 5 MB';return}let bytes=new Uint8Array(await file.arrayBuffer());let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.slice(i,i+8192));data.workbook=btoa(str)}let j=await request('/api/analyze',data);if(j){rows=j.rows;refresh();tab('inbox')}};$('classify').onclick=async()=>{let j=await request('/api/signal',{...options(),organisation:$('org').value,country:$('country').value,city:$('city').value,role:$('role').value,text:$('text').value});if(j){$('newResult').innerHTML=card(j.rows[0]);bindFeedback($('newResult'))}};
-$('controls').classList.add('hidden');$('liveHelp').textContent='This standalone HTML is an interactive offline snapshot. Run python webapp.py to enable workbook processing and fresh model calls.';refresh();if(location.protocol==='http:')fetch('/api/health').then(r=>r.json()).then(h=>{if(h.live){live=true;$('connection').textContent='Local server · '+h.model;$('controls').classList.remove('hidden');$('liveHelp').textContent='Upload a fictional workbook or test a new signal. LLM settings come from environment variables. Live mode may send fictional records to the configured endpoint.';refresh()}}).catch(()=>{});
-</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e2000f">
+  <title>HydronicS Lead Desk | Danfoss</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --red: #e2000f;
+      --ink: #202124;
+      --muted: #6b7078;
+      --line: #e5e7eb;
+      --paper: #f5f6f7;
+      --surface: #fff;
+      --green: #23734d;
+      --amber: #996300;
+      font: 14px/1.5 "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button, summary { cursor: pointer; }
+    button:disabled { opacity: .55; cursor: wait; }
+    a { color: inherit; }
+    :focus-visible { outline: 3px solid #4777ad; outline-offset: 3px; }
+    [hidden], .hidden { display: none !important; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 72px;
+      padding: 12px max(22px, calc((100vw - 1440px) / 2));
+      background: rgb(255 255 255 / .97);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 16px; text-decoration: none; }
+    .brand img { display: block; width: 100px; height: 42px; object-fit: contain; }
+    .brand-copy { border-left: 1px solid var(--line); padding-left: 16px; }
+    .brand-copy strong { display: block; font-size: 15px; line-height: 1.25; }
+    .brand-copy span { color: var(--muted); font-size: 12px; }
+    .top-actions, .toolbar, .filters, .button-row { display: flex; align-items: center; gap: 10px; }
+    .top-actions { flex-wrap: wrap; justify-content: flex-end; }
+    .connection { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
+    .connection::before { width: 8px; height: 8px; border-radius: 50%; background: #d29a32; content: ""; }
+    .connection.is-live::before { background: #269760; }
+    .button {
+      display: inline-flex;
+      min-height: 40px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 13px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      text-decoration: none;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .button:hover { border-color: #b7bcc4; background: #fafafa; }
+    .button.primary { border-color: var(--red); background: var(--red); color: #fff; }
+    .button.primary:hover { border-color: #bc0010; background: #bc0010; }
+    .button svg { width: 17px; height: 17px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    main { width: min(1440px, calc(100% - 44px)); margin: 28px auto 48px; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(24px, 3vw, 32px); line-height: 1.18; letter-spacing: -.04em; }
+    h2 { font-size: 18px; line-height: 1.25; letter-spacing: -.025em; }
+    h3 { font-size: 14px; line-height: 1.35; }
+    .page-heading p { margin-top: 5px; color: var(--muted); }
+    .demo-badge { border-radius: 20px; padding: 6px 10px; background: #fff0d9; color: #835800; font-size: 12px; font-weight: 600; white-space: nowrap; }
+
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .metric, .panel { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    .metric { display: flex; align-items: center; gap: 12px; min-height: 78px; padding: 14px 16px; }
+    .metric-icon { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 10px; background: #f1f2f4; color: #3f454c; }
+    .metric:nth-child(2) .metric-icon { background: #e8f4ec; color: var(--green); }
+    .metric:nth-child(3) .metric-icon { background: #fff3df; color: var(--amber); }
+    .metric:nth-child(4) .metric-icon { background: #edf2f8; color: #3b6285; }
+    .metric-icon svg { width: 20px; height: 20px; }
+    .metric strong { display: block; font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .metric span { color: var(--muted); font-size: 12px; }
+
+    .workspace { display: grid; grid-template-columns: minmax(320px, .86fr) minmax(0, 1.5fr); gap: 16px; align-items: start; }
+    .panel { min-width: 0; overflow: hidden; }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+    .panel-heading p { margin-top: 3px; color: var(--muted); font-size: 12px; }
+    .filters { padding: 12px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+    .search { position: relative; flex: 1 1 100%; }
+    .search svg { position: absolute; top: 10px; left: 10px; width: 17px; height: 17px; color: var(--muted); pointer-events: none; }
+    input, select, textarea { min-width: 0; border: 1px solid #d5d9de; border-radius: 7px; background: #fff; }
+    .search input { width: 100%; height: 38px; padding: 7px 10px 7px 34px; }
+    select { min-height: 36px; padding: 6px 28px 6px 9px; }
+    .status-filters { display: flex; gap: 5px; width: 100%; overflow-x: auto; padding: 1px 0 3px; }
+    .filter-button { border: 0; border-radius: 7px; background: transparent; padding: 7px 9px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .filter-button:hover { background: #f3f4f5; color: var(--ink); }
+    .filter-button[aria-pressed="true"] { background: #202124; color: #fff; }
+    .lead-list { max-height: 660px; overflow: auto; }
+    .lead-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      width: 100%;
+      gap: 6px 12px;
+      padding: 13px 15px;
+      border: 0;
+      border-bottom: 1px solid #edf0f2;
+      background: #fff;
+      text-align: left;
+      cursor: pointer;
+    }
+    .lead-row:hover { background: #fafafa; }
+    .lead-row[aria-current="true"] { background: #fff6f5; box-shadow: inset 3px 0 var(--red); }
+    .lead-name { overflow: hidden; font-size: 13px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .lead-meta { overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .lead-status { align-self: center; }
+    .score-chip { grid-column: 2; grid-row: 2; justify-self: end; color: var(--muted); font-size: 11px; }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 20px;
+      padding: 4px 8px;
+      background: #f0f1f3;
+      color: #50565e;
+      font-size: 11px;
+      font-weight: 650;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .status.qualified { background: #e7f4ec; color: #236a46; }
+    .status.review { background: #fff1d8; color: #875a00; }
+    .status.nurture { background: #edf2f8; color: #3e6489; }
+    .status.expired, .status.duplicate, .status.not-relevant { background: #f0f1f3; color: #626770; }
+    .empty-state { padding: 28px 16px; color: var(--muted); text-align: center; }
+
+    .detail { padding: 20px; }
+    .detail-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .detail-id { color: var(--muted); font-size: 11px; }
+    .detail h2 { margin-top: 5px; font-size: 23px; overflow-wrap: anywhere; }
+    .detail-subtitle { margin-top: 5px; color: var(--muted); font-size: 13px; }
+    .detail-status { margin-top: 10px; }
+    .detail-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .detail-actions .button { min-height: 36px; padding: 6px 10px; font-size: 12px; }
+    .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
+    .fact { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 10px 11px; }
+    .fact span { display: block; color: var(--muted); font-size: 11px; }
+    .fact strong, .fact a { display: block; margin-top: 3px; overflow-wrap: anywhere; font-size: 13px; font-weight: 650; }
+    .fact a { color: #245c80; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+    .recommendation { display: grid; grid-template-columns: minmax(105px, 145px) minmax(0, 1fr); align-items: center; gap: 15px; border: 1px solid #f0d7d4; border-radius: 12px; background: linear-gradient(110deg, #fff5f1, #fff 70%); padding: 8px 16px 8px 4px; }
+    .mascot { display: block; width: 100%; height: auto; aspect-ratio: 500 / 425; object-fit: contain; }
+    .recommendation-copy { min-width: 0; }
+    .recommendation-label { color: #a52c32; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+    .recommendation-copy p { margin-top: 5px; font-size: 14px; font-weight: 600; line-height: 1.45; }
+    .recommendation-copy .button { min-height: 34px; margin-top: 9px; padding: 5px 10px; font-size: 12px; }
+    .copy-status { min-height: 18px; margin-top: 5px; color: var(--muted); font-size: 11px; }
+    details.disclosure { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 11px; }
+    details.disclosure summary { color: #343940; font-weight: 650; }
+    details.disclosure[open] summary { margin-bottom: 10px; }
+    .reason { color: #454a51; font-size: 13px; }
+    .score-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .score-item small { display: flex; justify-content: space-between; margin-bottom: 4px; color: var(--muted); }
+    .bar { height: 5px; overflow: hidden; border-radius: 5px; background: #eceef0; }
+    .bar span { display: block; height: 100%; border-radius: inherit; background: #7e8d98; }
+    .evidence { margin-top: 8px; border-left: 3px solid #aeb8bf; background: #f6f7f8; padding: 10px 12px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .evidence-meta { margin-top: 8px; color: var(--muted); font-size: 11px; }
+    .source-link { margin: 7px 0; font-size: 12px; }
+    .source-link a { color: #245c80; }
+    .feedback { display: flex; align-items: center; gap: 8px; margin-top: 15px; border-top: 1px solid var(--line); padding-top: 13px; }
+    .feedback span { flex: 1; color: var(--muted); font-size: 11px; }
+    .feedback .button { min-height: 34px; padding: 5px 9px; font-size: 11px; }
+
+    .add-panel { margin-top: 18px; padding: 20px; }
+    .add-panel > p { margin-top: 5px; color: var(--muted); }
+    .local-tools { margin-top: 16px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+    .form-grid label { display: flex; min-width: 0; flex-direction: column; gap: 5px; color: #484d55; font-size: 12px; font-weight: 600; }
+    .form-grid label.wide { grid-column: 1 / -1; }
+    .form-grid input, .form-grid select, .form-grid textarea { width: 100%; padding: 9px 10px; }
+    .form-grid textarea { min-height: 100px; resize: vertical; }
+    .toolbar { flex-wrap: wrap; margin-top: 14px; }
+    .request-status { min-height: 22px; margin-top: 10px; color: var(--muted); }
+    .method { margin-top: 18px; border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 14px 16px; }
+    .method summary { font-weight: 650; }
+    .method p { margin-top: 8px; color: var(--muted); font-size: 12px; }
+    footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; color: var(--muted); font-size: 11px; }
+
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: minmax(290px, .85fr) minmax(0, 1.15fr); gap: 12px; }
+      .metrics { gap: 8px; }
+      .metric { padding: 11px; }
+      .metric-icon { display: none; }
+      .detail { padding: 16px; }
+    }
+    @media (max-width: 700px) {
+      .topbar { position: static; align-items: flex-start; padding: 12px 16px; }
+      .brand { gap: 10px; }
+      .brand img { width: 74px; height: 34px; }
+      .brand-copy { padding-left: 10px; }
+      .brand-copy strong { font-size: 13px; }
+      .brand-copy span, .connection { display: none; }
+      .top-actions { gap: 6px; }
+      .top-actions .button { min-height: 36px; padding: 6px 8px; font-size: 12px; }
+      main { width: min(100% - 24px, 540px); margin-top: 20px; }
+      .page-heading { align-items: flex-start; }
+      .page-heading p { max-width: 34ch; font-size: 12px; }
+      .demo-badge { font-size: 10px; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric { min-height: 62px; }
+      .workspace { grid-template-columns: 1fr; }
+      .lead-list { max-height: 360px; }
+      .recommendation { grid-template-columns: 92px minmax(0, 1fr); gap: 8px; padding-right: 10px; }
+      .facts { gap: 7px; }
+      .fact { padding: 8px; }
+      .fact strong, .fact a { font-size: 12px; }
+    }
+    @media (max-width: 430px) {
+      .brand img { width: 58px; }
+      .brand-copy { max-width: 120px; }
+      .brand-copy strong { font-size: 12px; }
+      .top-actions .button svg { display: none; }
+      .page-heading { display: block; }
+      .demo-badge { display: inline-flex; margin-top: 10px; }
+      .detail-top { display: block; }
+      .detail-actions { justify-content: flex-start; margin-top: 10px; }
+      .detail h2 { font-size: 20px; }
+      .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .score-grid { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid label.wide { grid-column: auto; }
+      footer { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="HydronicS lead desk">
+      <img src="./assets/danfoss-logo.svg" alt="Danfoss">
+      <span class="brand-copy"><strong>HydronicS Lead Desk</strong><span>Sales enablement</span></span>
+    </a>
+    <div class="top-actions">
+      <span id="connection" class="connection">Offline snapshot</span>
+      <button id="add-button" class="button" type="button" aria-controls="add-signal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Add signal
+      </button>
+      <button id="export" class="button primary" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v4h14v-4"/></svg>
+        Export leads
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-heading" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">Lead desk</h1>
+        <p>Qualified leads first. Check the evidence and next step before outreach.</p>
+      </div>
+      <span class="demo-badge">Fictional demo data · no messages sent</span>
+    </section>
+
+    <section id="metrics" class="metrics" aria-label="Lead counts"></section>
+
+    <section id="inbox" class="workspace" aria-label="Lead inbox">
+      <div class="panel">
+        <div class="panel-heading">
+          <div><h2>Lead queue</h2><p id="result-count"></p></div>
+          <label class="sr-only" for="segment">Filter by segment</label>
+          <select id="segment" aria-label="Filter by segment"></select>
+        </div>
+        <div class="filters">
+          <label class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
+            <input id="search" type="search" placeholder="Search company, city or signal" aria-label="Search leads">
+          </label>
+          <div class="status-filters" role="group" aria-label="Filter by status">
+            <button class="filter-button" type="button" data-status="" aria-pressed="true">All</button>
+            <button class="filter-button" type="button" data-status="Qualified" aria-pressed="false">Qualified</button>
+            <button class="filter-button" type="button" data-status="Review required" aria-pressed="false">Needs review</button>
+            <button class="filter-button" type="button" data-status="Nurture" aria-pressed="false">Nurture</button>
+          </div>
+        </div>
+        <div id="lead-list" class="lead-list" role="listbox" aria-label="Sales leads"></div>
+      </div>
+
+      <article id="detail" class="panel detail" tabindex="-1" aria-live="polite" aria-label="Selected lead"></article>
+    </section>
+
+    <section id="add-signal" class="panel add-panel hidden" aria-labelledby="add-title">
+      <div class="panel-heading" style="padding:0 0 14px">
+        <div><h2 id="add-title">Add a signal</h2><p>Classify a new signal or import the sample workbook.</p></div>
+        <button id="back-button" class="button" type="button">Back to leads</button>
+      </div>
+      <p id="live-help">This public page is a read-only demo. Start the local app to classify new signals or upload a workbook.</p>
+      <div id="local-tools" class="local-tools hidden">
+        <div class="form-grid">
+          <label>Organisation<input id="org" value="Example Office GmbH"></label>
+          <label>Country<input id="country" value="Germany"></label>
+          <label>City<input id="city" value="Munich"></label>
+          <label>Contact role<input id="role" value="Project manager"></label>
+          <label class="wide">Signal text<textarea id="text">Tender: hydronic balancing of office heating. Deadline 15 Jan 2027.</textarea></label>
+          <label>Classifier
+            <select id="mode"><option value="offline">Offline rules</option><option value="llm">Live LLM / cache</option></select>
+          </label>
+          <label>Reference date<input id="ref" type="date" value="2026-12-07"></label>
+          <label class="wide">Workbook (.xlsx)<input id="file" type="file" accept=".xlsx"></label>
+        </div>
+        <div class="toolbar">
+          <button id="classify" class="button primary" type="button">Classify signal</button>
+          <button id="process" class="button" type="button">Process workbook</button>
+          <label><input id="force" type="checkbox"> Bypass LLM cache</label>
+        </div>
+      </div>
+      <p id="request-status" class="request-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <details class="method">
+      <summary>How priorities and routing work</summary>
+      <p>AI interprets signal text when a live model is configured. Deterministic rules calculate priority, deadline and owner. Exact source quotations are checked, and uncertain records stay in review. Scores are a transparent heuristic, not a probability of conversion. Project value is not Danfoss revenue.</p>
+      <p id="evaluation"></p>
+      <p>Fictional interview data only. The public page is an offline snapshot; a live-model result is never implied.</p>
+    </details>
+    <footer><span>Unofficial interview prototype · Fictional sample data</span><span>No CRM connection or automatic outreach</span></footer>
+  </main>
+
+  <script type="application/json" id="snapshot">__SNAPSHOT__</script>
+  <script>
+    const SNAP = JSON.parse(document.getElementById("snapshot").textContent);
+    let rows = SNAP.rows;
+    let selected = "S-008";
+    let activeStatus = "";
+    const $ = id => document.getElementById(id);
+    const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+    const currency = value => value == null
+      ? "Not provided"
+      : new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(value);
+    const statusClass = status => ({
+      "Qualified": "qualified",
+      "Review required": "review",
+      "Nurture": "nurture",
+      "Expired": "expired",
+      "Duplicate": "duplicate",
+      "Not relevant": "not-relevant"
+    }[status] || "");
+    const statusTag = status => `<span class="status ${statusClass(status)}">${escapeHtml(status)}</span>`;
+    const countsFor = status => rows.filter(row => row.status === status).length;
+
+    function renderMetrics() {
+      const metrics = [
+        ["Qualified", countsFor("Qualified"), '<path d="m5 12 4 4L19 6"/>'],
+        ["Needs review", countsFor("Review required"), '<path d="M12 9v4m0 4h.01"/><path d="M10.3 3.9 2.4 17.5A1.7 1.7 0 0 0 3.9 20h16.2a1.7 1.7 0 0 0 1.5-2.5L13.7 3.9a2 2 0 0 0-3.4 0Z"/>'],
+        ["Nurture", countsFor("Nurture"), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
+        ["Total signals", rows.length, '<path d="M4 5h16M4 12h16M4 19h16"/>']
+      ];
+      $("metrics").innerHTML = metrics.map(([label, count, icon]) => `
+        <div class="metric">
+          <span class="metric-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg></span>
+          <div><strong>${escapeHtml(count)}</strong><span>${escapeHtml(label)}</span></div>
+        </div>`).join("");
+    }
+
+    function filteredRows() {
+      const query = $("search").value.trim().toLocaleLowerCase();
+      const segment = $("segment").value;
+      return rows.filter(row => (!activeStatus || row.status === activeStatus)
+        && (!segment || row.segment === segment)
+        && (!query || [row.id, row.organisation, row.country, row.city, row.segment, row.text]
+          .some(value => String(value || "").toLocaleLowerCase().includes(query))))
+        .sort((a, b) => Number(b.status === "Qualified") - Number(a.status === "Qualified")
+          || Number(b.status === "Review required") - Number(a.status === "Review required")
+          || (b.score ?? -1) - (a.score ?? -1)
+          || a.id.localeCompare(b.id));
+    }
+
+    function renderList() {
+      const visibleRows = filteredRows();
+      if (!visibleRows.some(row => row.id === selected)) selected = visibleRows[0]?.id || "";
+      $("result-count").textContent = `${visibleRows.length} of ${rows.length} leads`;
+      $("lead-list").innerHTML = visibleRows.length ? visibleRows.map(row => `
+        <button class="lead-row" type="button" role="option" data-id="${escapeHtml(row.id)}" aria-current="${row.id === selected}">
+          <span class="lead-name">${escapeHtml(row.organisation || "Unknown organisation")}</span>
+          <span class="lead-status">${statusTag(row.status)}</span>
+          <span class="lead-meta">${escapeHtml(row.id)} · ${escapeHtml([row.city, row.country].filter(Boolean).join(", ") || "Location unknown")} · ${escapeHtml(row.segment)}</span>
+          <span class="score-chip">${row.score == null ? "—" : `${escapeHtml(row.score)} / 100`}</span>
+        </button>`).join("") : '<p class="empty-state">No leads match these filters.</p>';
+      $("lead-list").querySelectorAll("[data-id]").forEach(button => {
+        button.addEventListener("click", () => {
+          selected = button.dataset.id;
+          renderList();
+          $("detail").focus({ preventScroll: true });
+          if (window.matchMedia("(max-width: 700px)").matches) {
+            $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        });
+      });
+      renderDetail(visibleRows.find(row => row.id === selected));
+    }
+
+    function renderDetail(row) {
+      if (!row) {
+        $("detail").innerHTML = '<p class="empty-state">Choose a lead to see its next step.</p>';
+        return;
+      }
+      const deadline = row.deadline
+        ? `${escapeHtml(row.deadline)}${row.days_remaining == null ? "" : ` · ${escapeHtml(row.days_remaining)} days`}`
+        : "Unknown";
+      const owner = row.owner
+        ? `<strong>${escapeHtml(row.owner)}</strong>${row.owner_email ? `<a href="mailto:${escapeHtml(row.owner_email)}">${escapeHtml(row.owner_email)}</a>` : ""}`
+        : `<strong>Unassigned</strong><span>Needs routing review</span>`;
+      const facts = [
+        ["Owner", owner],
+        ["Deadline", `<strong>${deadline}</strong>`],
+        ["Project value", `<strong>${escapeHtml(currency(row.value_eur))}</strong><span>Potential project value, not revenue</span>`]
+      ];
+      const scoreMax = { fit: 35, intent: 25, urgency: 25, information: 15 };
+      const scoreDetails = row.score == null ? "<p>Not scored until relevance is established.</p>" : `
+        <p class="reason">${escapeHtml(row.priority_reason)}</p>
+        <div class="score-grid">${Object.entries(row.points).map(([name, value]) => `
+          <div class="score-item"><small><span>${escapeHtml(name)}</span><span>${escapeHtml(value)} / ${scoreMax[name]}</span></small>
+          <div class="bar"><span style="width:${Math.max(0, Math.min(100, value / scoreMax[name] * 100))}%"></span></div></div>`).join("")}</div>`;
+      const evidence = (row.supporting_evidence || []).map(item => `
+        <p class="evidence-meta">${escapeHtml(item.id)} · ${escapeHtml(item.source)}</p>
+        ${(item.quotes || []).map(quote => `<blockquote class="evidence">${escapeHtml(quote)}</blockquote>`).join("")}`).join("");
+      const solutions = (row.solution_sources || []).map(source => `
+        <p class="source-link"><a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.title)}</a> · ${escapeHtml(source.scope)}</p>`).join("");
+      const mascotPose = row.status === "Review required" || row.status === "Expired"
+        ? "wrench"
+        : row.status === "Not relevant" ? "wave" : "result";
+      const mascotAlt = mascotPose === "wrench"
+        ? "Danffy helping flag a lead for review"
+        : mascotPose === "wave" ? "Danffy offering help with an out-of-scope signal"
+          : "Danffy presenting a qualified lead";
+      const advice = row.status === "Review required"
+        ? "Confirm the scope, owner or missing details before anyone contacts this lead."
+        : row.status === "Expired"
+          ? "Check whether the tender reopened; do not pursue an expired deadline."
+          : row.status === "Duplicate"
+            ? `Use the main record ${row.canonical_id}; do not create a second follow-up.`
+            : row.status === "Not relevant"
+              ? "Keep this out of the HydronicS queue."
+              : row.status === "Nurture"
+                ? "Confirm the project stage and set a follow-up for its next milestone."
+                : row.next_action;
+
+      $("detail").innerHTML = `
+        <div class="detail-top">
+          <div><span class="detail-id">${escapeHtml(row.id)} · ${escapeHtml(row.origin)}</span>
+            <h2>${escapeHtml(row.organisation || "Unknown organisation")}</h2>
+            <p class="detail-subtitle">${escapeHtml([row.city, row.country, row.segment].filter(Boolean).join(" · "))}</p>
+            <div class="detail-status">${statusTag(row.status)} ${row.score == null ? "" : `<span class="status">${escapeHtml(row.priority)} priority · ${escapeHtml(row.score)}/100</span>`}</div>
+          </div>
+          <div class="detail-actions"><button class="button" id="copy-next-step" type="button">Copy next step</button></div>
+        </div>
+        <div class="facts">${facts.map(([label, value]) => `<div class="fact"><span>${label}</span>${value}</div>`).join("")}</div>
+        <section class="recommendation" aria-label="Danffy's next-step guidance">
+          <img class="mascot" src="./assets/danffy/danffy-${mascotPose}.png" alt="${escapeHtml(mascotAlt)}">
+          <div class="recommendation-copy"><span class="recommendation-label">Danffy’s next step</span>
+            <p id="next-step-text">${escapeHtml(advice)}</p>
+            <div id="copy-status" class="copy-status" role="status" aria-live="polite"></div>
+          </div>
+        </section>
+        ${row.error ? `<p class="evidence-meta">${escapeHtml(row.error)}</p>` : ""}
+        <details class="disclosure"><summary>Why this priority?</summary>${scoreDetails}<p class="reason">${escapeHtml(row.reason)}</p></details>
+        <details class="disclosure"><summary>Source signal and evidence</summary>
+          <blockquote class="evidence">${escapeHtml(row.text || "No source text supplied.")}</blockquote>
+          ${evidence}<p class="evidence-meta">Contact role: ${escapeHtml(row.contact_role || "Not provided")} · Received: ${escapeHtml(row.received || "Not provided")}</p>
+        </details>
+        ${solutions ? `<details class="disclosure"><summary>Relevant Danfoss information</summary>${solutions}</details>` : ""}
+        <div class="feedback"><span>Was this lead useful?</span>
+          <button class="button" type="button" data-feedback="good" data-signal="${escapeHtml(row.id)}">Useful</button>
+          <button class="button" type="button" data-feedback="bad" data-signal="${escapeHtml(row.id)}">Needs correction</button>
+        </div>`;
+      $("copy-next-step").addEventListener("click", () => copyNextStep(advice));
+      $("detail").querySelectorAll("[data-feedback]").forEach(button => {
+        button.addEventListener("click", () => download(
+          `feedback-${button.dataset.signal}.json`,
+          JSON.stringify({ id: button.dataset.signal, feedback: button.dataset.feedback, recorded_at: new Date().toISOString() }, null, 2),
+          "application/json"
+        ));
+      });
+    }
+
+    function render() {
+      renderMetrics();
+      const segments = [...new Set(rows.map(row => row.segment).filter(Boolean))].sort();
+      const currentSegment = $("segment").value;
+      $("segment").innerHTML = '<option value="">All segments</option>'
+        + segments.map(segment => `<option value="${escapeHtml(segment)}">${escapeHtml(segment)}</option>`).join("");
+      if (segments.includes(currentSegment)) $("segment").value = currentSegment;
+      renderList();
+    }
+
+    function download(filename, contents, type) {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([contents], { type }));
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+
+    async function copyNextStep(text) {
+      const output = $("copy-status");
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const field = document.createElement("textarea");
+          field.value = text;
+          field.style.position = "fixed";
+          field.style.opacity = "0";
+          document.body.appendChild(field);
+          field.select();
+          const copied = document.execCommand("copy");
+          field.remove();
+          if (!copied) throw new Error("Clipboard unavailable");
+        }
+        output.textContent = "Next step copied.";
+      } catch {
+        output.textContent = "Copy failed. Select the next-step text and copy it.";
+      }
+    }
+
+    function exportLeads() {
+      const fields = ["id", "organisation", "country", "city", "segment", "status", "score", "priority", "owner", "owner_email", "deadline", "value_eur", "source", "next_action"];
+      const quote = value => {
+        let text = String(value ?? "");
+        if (/^[\s]*[=+\-@]/.test(text)) text = "'" + text;
+        return `"${text.replaceAll('"', '""')}"`;
+      };
+      const csv = ["\ufeff" + fields.map(quote).join(","), ...filteredRows().map(row => fields.map(field => quote(row[field])).join(","))].join("\r\n");
+      download("hydronics-leads.csv", csv, "text/csv");
+    }
+
+    function showView(view) {
+      $("inbox").classList.toggle("hidden", view !== "inbox");
+      $("add-signal").classList.toggle("hidden", view !== "add");
+      if (view === "inbox") $("search").focus({ preventScroll: true });
+    }
+
+    async function request(path, data) {
+      $("request-status").textContent = "Processing…";
+      $("process").disabled = $("classify").disabled = true;
+      try {
+        const response = await fetch(path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data)
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || `Request failed (${response.status})`);
+        $("request-status").textContent = `Processed ${result.rows.length} signal${result.rows.length === 1 ? "" : "s"} · ${[...new Set(result.rows.map(row => row.origin))].join(", ")}`;
+        return result;
+      } catch (error) {
+        $("request-status").textContent = `Could not process: ${error.message}`;
+        return null;
+      } finally {
+        $("process").disabled = $("classify").disabled = false;
+      }
+    }
+
+    function options() {
+      return {
+        mode: $("mode").value,
+        reference_date: $("ref").value,
+        force: $("force").checked
+      };
+    }
+
+    $("search").addEventListener("input", render);
+    $("segment").addEventListener("change", render);
+    document.querySelectorAll("[data-status]").forEach(button => button.addEventListener("click", () => {
+      activeStatus = button.dataset.status;
+      document.querySelectorAll("[data-status]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+      render();
+    }));
+    $("export").addEventListener("click", exportLeads);
+    $("add-button").addEventListener("click", () => showView("add"));
+    $("back-button").addEventListener("click", () => showView("inbox"));
+
+    $("classify").addEventListener("click", async () => {
+      const result = await request("/api/signal", {
+        ...options(),
+        organisation: $("org").value,
+        country: $("country").value,
+        city: $("city").value,
+        role: $("role").value,
+        text: $("text").value
+      });
+      if (result) {
+        rows = [...result.rows, ...rows.filter(row => !result.rows.some(item => item.id === row.id))];
+        selected = result.rows[0]?.id || "";
+        activeStatus = "";
+        document.querySelector('[data-status=""]').setAttribute("aria-pressed", "true");
+        document.querySelectorAll("[data-status]:not([data-status=''])").forEach(button => button.setAttribute("aria-pressed", "false"));
+        render();
+        showView("inbox");
+      }
+    });
+
+    $("process").addEventListener("click", async () => {
+      const data = options();
+      const file = $("file").files[0];
+      if (file) {
+        if (file.size > 5_000_000) {
+          $("request-status").textContent = "Workbook exceeds the 5 MB limit.";
+          return;
+        }
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        let binary = "";
+        for (let index = 0; index < bytes.length; index += 8192) {
+          binary += String.fromCharCode(...bytes.slice(index, index + 8192));
+        }
+        data.workbook = btoa(binary);
+      }
+      const result = await request("/api/analyze", data);
+      if (result) {
+        rows = result.rows;
+        selected = rows[0]?.id || "";
+        activeStatus = "";
+        document.querySelector('[data-status=""]').setAttribute("aria-pressed", "true");
+        document.querySelectorAll("[data-status]:not([data-status=''])").forEach(button => button.setAttribute("aria-pressed", "false"));
+        render();
+        showView("inbox");
+      }
+    });
+
+    const evaluation = SNAP.evaluation;
+    $("evaluation").textContent = `Offline baseline checks: segment ${evaluation.results.segment}/${evaluation.n}; owner ${evaluation.results.owner}/${evaluation.n}; verbatim evidence ${evaluation.verbatim_evidence_checks}/${evaluation.n}. These sample-informed checks are not independent model validation.`;
+    render();
+    if (location.protocol === "http:" || location.protocol === "https:") {
+      fetch("/api/health").then(response => response.json()).then(health => {
+        if (!health.live) return;
+        $("connection").textContent = `Local app · ${health.model}`;
+        $("connection").classList.add("is-live");
+        $("live-help").textContent = "Local classification is available. Model credentials and endpoint are read from the server environment.";
+        $("local-tools").classList.remove("hidden");
+      }).catch(() => {});
+    }
+  </script>
+</body>
+</html>

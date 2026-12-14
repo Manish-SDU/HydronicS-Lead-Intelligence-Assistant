@@ -20,7 +20,7 @@ py -m venv .venv
 .\.venv\Scripts\python.exe webapp.py
 ```
 
-Open http://127.0.0.1:8765/ if your browser does not open automatically. Ctrl+C stops the server. Select **New signal / upload** to process the supplied workbook or upload another workbook with the same schema; use Offline rules to verify setup. Filter the inbox by segment, status or owner. Open a row for its source evidence, scoring and next action. Use Export CSV or feedback export. Feedback is an exported record, not model training.
+Open http://127.0.0.1:8765/ if your browser does not open automatically. Ctrl+C stops the server. The lead desk puts qualified leads first, with one-click status/segment/search filters, the assigned owner and next step. Use **Add signal** to classify a new signal or import a workbook; **Export leads** downloads the filtered queue. Open the disclosures for score reasoning and source evidence.
 
 On macOS/Linux replace `py` with `python3`, and `.\.venv\Scripts\python.exe` with `.venv/bin/python`.
 
@@ -84,11 +84,13 @@ Streamlit implementation is included but could not be runtime-tested in the buil
 .\.venv\Scripts\python.exe build_demo.py
 ```
 
-`outputs/results.json` retains all 30 original records, original text and evidence. `all_signals.csv` is the audit/export view; `qualified_leads.csv` includes only qualified records. `summary.json` and `evaluation.json` contain measured offline results. `docs/dashboard.png` is a screenshot backup. The manual baseline was informed by the entire sample and is not independent ground truth. Tests include unseen synthetic signals and a mocked LLM service; they do not demonstrate multilingual model quality.
+`outputs/results.json` retains all 30 original records, original text and evidence. `all_signals.csv` is the audit/export view; `qualified_leads.csv` includes only qualified records. `summary.json` and `evaluation.json` contain measured offline results. The manual baseline was informed by the entire sample and is not independent ground truth. Tests include unseen synthetic signals and a mocked LLM service; they do not demonstrate multilingual model quality.
 
 ## Architecture
 
 `read_workbook` → `heuristic` or `llm_assess` → strict schema and verbatim evidence checks → deterministic deadline parsing, score and routing → conservative duplicate grouping → status/next action → browser or Streamlit interface.
+
+The browser dashboard is generated from `docs/dashboard_template.html`. `build_demo.py` writes both `demo.html` and the GitHub Pages entry point, `index.html`. The Danfoss logo and contextual Danffy artwork are served from `assets/`.
 
 - `src/ingestion.py`: workbook schema and immutable source fields.
 - `src/classifier.py`: offline rules and live LLM adapter; `src/schemas.py`: validation.

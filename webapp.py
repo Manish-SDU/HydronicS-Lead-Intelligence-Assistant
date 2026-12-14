@@ -6,12 +6,19 @@ from src.ingestion import ROOT,read_workbook,Signal
 from src.pipeline import process,summary
 
 PAGE=ROOT/'demo.html'
+ASSETS={
+    '/assets/danfoss-logo.svg':ROOT/'assets'/'danfoss-logo.svg',
+    '/assets/danffy/danffy-result.png':ROOT/'assets'/'danffy'/'danffy-result.png',
+    '/assets/danffy/danffy-wave.png':ROOT/'assets'/'danffy'/'danffy-wave.png',
+    '/assets/danffy/danffy-wrench.png':ROOT/'assets'/'danffy'/'danffy-wrench.png',
+}
 class Handler(BaseHTTPRequestHandler):
     def respond(self,status,body,mime='application/json'):
         if not isinstance(body,bytes):body=json.dumps(body,ensure_ascii=False).encode()
         self.send_response(status);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(body)
     def do_GET(self):
         if self.path=='/':self.respond(200,PAGE.read_bytes(),'text/html; charset=utf-8')
+        elif self.path in ASSETS:self.respond(200,ASSETS[self.path].read_bytes(),'image/svg+xml' if self.path.endswith('.svg') else 'image/png')
         elif self.path=='/api/health':self.respond(200,{'live':True,'model':os.getenv('LLM_MODEL','qwen2.5:7b'),'endpoint':os.getenv('LLM_ENDPOINT','http://localhost:11434/v1')})
         else:self.respond(404,{'error':'Not found'})
     def do_POST(self):

@@ -53,4 +53,4 @@ Use the first-person claim only after you have run and understood the system you
 
 ## Demo fallback
 
-Open `demo.html` directly if Python fails. This snapshot was generated from offline rules, so it demonstrates the workflow, not live model output. Use your own screenshots/recording of a successful LLM run to demonstrate AI if network or model access fails. `dashboard.png` is a genuine offline screenshot included as a visual backup.
+Open `demo.html` directly if Python fails. This snapshot was generated from offline rules, so it demonstrates the workflow, not live model output. Use your own screenshots/recording of a successful LLM run to demonstrate AI if network or model access fails.
