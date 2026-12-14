@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=13">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=14">
 </head>
 <body>
   <div class="app-shell">
@@ -663,6 +663,68 @@
       renderDetail(visibleRows.find(row => row.id === selected));
     }
 
+    // Binary TF-IDF: repeating a word in a long tender shouldn't increase its weight.
+    function indexProjects(records) {
+      const frequency = new Map();
+      const vectors = new Map();
+      const ignored = new Set("about after before from have including into looking that this until wants with einen einem eine tender deadline ausschreibung frist".split(" "));
+      for (const row of records) {
+        if (!stages.includes(row.status) || !row.segment || row.segment === "Not relevant") continue;
+        const terms = new Set(String(row.text || "").toLowerCase().match(/\p{L}{4,}/gu));
+        const vector = new Map();
+        for (const term of terms) {
+          if (ignored.has(term)) continue;
+          frequency.set(term, (frequency.get(term) || 0) + 1);
+          vector.set(term, 1);
+        }
+        vectors.set(row.id, vector);
+      }
+      for (const vector of vectors.values()) {
+        let norm = 0;
+        for (const term of vector.keys()) {
+          const weight = 1 + Math.log((vectors.size + 1) / (frequency.get(term) + 1));
+          vector.set(term, weight);
+          norm += weight ** 2;
+        }
+        for (const [term, weight] of vector) vector.set(term, weight / Math.sqrt(norm));
+      }
+      return vectors;
+    }
+
+    let projectIndex = indexProjects(sourceRows);
+    function similarProjects(row) {
+      const query = projectIndex.get(row.id);
+      if (!query?.size) return [];
+      const matches = [];
+      for (const candidate of rows) {
+        const vector = projectIndex.get(candidate.id);
+        if (!vector?.size || candidate.id === row.id || candidate.segment !== row.segment) continue;
+        const sameIntent = row.intent !== "none" && intentLabels[row.intent] && candidate.intent === row.intent;
+        const shared = [...query.keys()].filter(term => vector.has(term));
+        const contribution = term => query.get(term) * vector.get(term);
+        const cosine = shared.reduce((sum, term) => sum + contribution(term), 0);
+        if (!sameIntent && cosine < 0.1) continue;
+        const reasons = [row.segment, sameIntent && intentLabels[row.intent],
+          ...shared.sort((a,b) => contribution(b) - contribution(a)).slice(0,2)].filter(Boolean);
+        matches.push({candidate, reasons, score:cosine + (sameIntent ? 0.2 : 0)});
+      }
+      return matches.sort((a,b) => b.score - a.score).slice(0,3);
+    }
+
+    function showSimilar(container, row) {
+      const matches = similarProjects(row);
+      if (!matches.length) return;
+      const panel = document.createElement("details");
+      panel.className = "disclosure similar-projects";
+      panel.innerHTML = `<summary>Similar leads (${matches.length})</summary>` + matches.map(({candidate, reasons}) => `
+        <button type="button"><strong>${escapeHtml(candidate.organisation || candidate.id)}</strong>
+          ${workflowTag(candidate)}<small>${escapeHtml(reasons.join(" · "))}</small></button>`).join("");
+      panel.querySelectorAll("button").forEach((button,index) => {
+        button.onclick = () => previewLeads([matches[index].candidate]);
+      });
+      container.querySelector(".disclosure").before(panel);
+    }
+
     function renderDetail(row, container = $("detail")) {
       if (!row) {
         container.innerHTML = '<p class="empty-state">Choose a lead to see its next step.</p>';
@@ -724,6 +786,7 @@
           ${evidence}
         </details>
         ${solutions ? `<details class="disclosure"><summary>Danfoss references (${row.solution_sources.length})</summary>${solutions}</details>` : ""}`;
+      if (container === $("detail")) showSimilar(container, row);
       container.querySelector(".copy-action").onclick = () => copyNextStep(row.approved_draft || advice, container.querySelector(".copy-status"), row.approved_draft ? "Draft" : "Next step");
       container.querySelectorAll(".linked-record").forEach((button,index) => button.onclick = () => previewLeads([linked[index]]));
       const actionButton = container.querySelector(".task-action");
@@ -1043,6 +1106,7 @@
           <div class="plan-buttons"><button class="button primary" type="submit">${primary ? `Link to ${escapeHtml(primary.id)}` : draft ? "Approve draft" : "Create task"}</button>
           <button class="button" type="button" id="reject-plan">Reject</button></div>
         </form>`;
+      showSimilar(content, row);
       if (primary) {
         $("plan-owner").disabled = true;
         $("plan-owner").closest("label").hidden = true;
@@ -1311,6 +1375,7 @@
       });
       if (result) {
         sourceRows = [...result.rows, ...sourceRows.filter(row => !result.rows.some(item => item.id === row.id))];
+        projectIndex = indexProjects(sourceRows);
         for (const row of result.rows) {
           decisions.delete(row.id);
           planEdits.delete(row.id);
@@ -1343,6 +1408,7 @@
       const result = await request("/api/analyze", data);
       if (result) {
         sourceRows = result.rows;
+        projectIndex = indexProjects(sourceRows);
         decisions.clear();
         planEdits.clear();
         selected = sourceRows[0]?.id || "";
