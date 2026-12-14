@@ -643,7 +643,7 @@
     const evaluation = SNAP.evaluation;
     $("evaluation").textContent = `Offline baseline checks: segment ${evaluation.results.segment}/${evaluation.n}; owner ${evaluation.results.owner}/${evaluation.n}; verbatim evidence ${evaluation.verbatim_evidence_checks}/${evaluation.n}. These sample-informed checks are not independent model validation.`;
     render();
-    if (location.protocol === "http:" || location.protocol === "https:") {
+    if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
       fetch("/api/health").then(response => response.json()).then(health => {
         if (!health.live) return;
         $("connection").textContent = `Local app · ${health.model}`;
