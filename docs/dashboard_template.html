@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=3">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=4">
 </head>
 <body>
   <div class="app-shell">
     <header class="app-header">
       <a class="brand" href="#" aria-label="Danfoss lead intelligence">
         <img src="./assets/danfoss-logo.svg" alt="Danfoss">
-        <span>Lead intelligence</span>
+        <span>Lead Desk</span>
       </a>
       <div class="header-tools">
         <div class="header-actions">
@@ -30,15 +30,15 @@
     </header>
 
     <main id="app-main">
-      <section class="page-heading" aria-labelledby="page-title">
-        <div><span class="eyebrow">HYDRONICS · SALES</span><h1 id="page-title">Sales overview</h1></div>
-      </section>
+      <div class="page-heading">
+      <h1 id="page-title">Sales overview</h1>
       <nav id="workspace-tabs" class="workspace-tabs" role="tablist" aria-label="Sales workspace">
         <button id="tab-overview" class="workspace-tab" type="button" role="tab" data-view-tab="overview" aria-controls="panel-overview" aria-selected="true">Overview</button>
         <button id="tab-leads" class="workspace-tab" type="button" role="tab" data-view-tab="leads" aria-controls="panel-leads" aria-selected="false" tabindex="-1">Leads</button>
         <button id="tab-followups" class="workspace-tab" type="button" role="tab" data-view-tab="followups" aria-controls="panel-followups" aria-selected="false" tabindex="-1">Follow-ups</button>
         <button id="tab-team" class="workspace-tab" type="button" role="tab" data-view-tab="team" aria-controls="panel-team" aria-selected="false" tabindex="-1">Team</button>
       </nav>
+      </div>
       <section id="dashboard-panel" class="dashboard-panel">
         <section id="panel-overview" class="view-panel" role="tabpanel" data-view-panel="overview" aria-labelledby="tab-overview" tabindex="0">
           <section id="metrics" class="metrics" aria-label="Lead counts"></section>
@@ -46,25 +46,27 @@
           <section class="analytics" aria-label="Lead analytics">
             <article class="chart-panel activity-panel">
               <div class="chart-heading">
-                <div><h2>Lead activity</h2><p>New signals</p></div>
-                <span id="activity-total" class="chart-total"></span>
+                <div><h2>Lead activity</h2><p id="activity-total"></p></div>
+                <select id="activity-mode" aria-label="Activity breakdown"><option value="source">By source</option><option value="day">By day</option></select>
               </div>
               <div id="activity-chart" class="activity-chart"></div>
+              <div id="sources"></div>
             </article>
             <article class="chart-panel pipeline-panel">
-              <div class="chart-heading"><div><h2>Pipeline</h2><p>Lead status</p></div></div>
+              <div class="chart-heading"><div><h2>Pipeline mix</h2><p id="pipeline-total"></p></div></div>
               <div id="pipeline-chart" class="pipeline-chart"></div>
             </article>
             <article class="chart-panel segment-panel">
-              <div class="chart-heading"><div><h2>Segments</h2><p>Qualified share</p></div></div>
+              <div class="chart-heading"><div><h2>Segment performance</h2><p>Qualified share</p></div></div>
               <div id="segment-chart" class="segment-chart"></div>
             </article>
+            <article class="chart-panel">
+              <div class="chart-heading"><div><h2>Qualified deadlines</h2><p>Project budgets</p></div>
+                <button class="button" type="button" data-open-view="followups">Follow-ups →</button>
+              </div>
+              <div id="deadlines"></div>
+            </article>
           </section>
-          <button class="overview-action" type="button" data-open-view="followups">
-            <span class="overview-action-count" id="overview-action-count"></span>
-            <span><strong>Priority follow-ups</strong><small>Review the next leads to move forward</small></span>
-            <span class="overview-action-arrow" aria-hidden="true">→</span>
-          </button>
         </section>
 
         <section id="panel-leads" class="view-panel" role="tabpanel" data-view-panel="leads" aria-labelledby="tab-leads" tabindex="0" hidden>
@@ -77,10 +79,15 @@
                   <input id="search" type="search" placeholder="Search leads" aria-label="Search leads">
                 </label>
                 <div class="queue-tools">
+                  <select id="stage" aria-label="Filter by status">
+                    <option value="">All statuses</option><option>Qualified</option><option value="Review required">Review</option>
+                    <option>Nurture</option><option>Other</option><option value="Active">Active</option>
+                  </select>
                   <label class="sr-only" for="segment">Filter by segment</label>
                   <select id="segment" aria-label="Filter by segment"></select>
                   <label class="sr-only" for="owner">Filter by owner</label>
                   <select id="owner" aria-label="Filter by owner"></select>
+                  <select id="source" aria-label="Filter by source"></select>
                   <button id="clear-filters" class="clear-filters hidden" type="button">Clear</button>
                 </div>
               </div>
@@ -93,7 +100,7 @@
         <section id="panel-followups" class="view-panel" role="tabpanel" data-view-panel="followups" aria-labelledby="tab-followups" tabindex="0" hidden>
           <div class="followup-heading">
             <div><h2>Priority queue</h2><p id="followup-count"></p></div>
-            <button class="button" type="button" data-open-view="leads">Open lead pipeline</button>
+            <select id="followup-sort" aria-label="Order follow-ups"><option value="priority">Priority first</option><option value="deadline">Earliest deadline</option><option value="budget">Largest budget</option></select>
           </div>
           <section id="followup-list" class="followup-list" aria-label="Prioritized follow-ups"></section>
           <button id="show-more-followups" class="show-more hidden" type="button">Show all follow-ups</button>
@@ -140,6 +147,7 @@
       </div>
       <p id="request-status" class="request-status" role="status" aria-live="polite"></p>
         </section>
+      </section>
     </main>
   </div>
 
@@ -148,7 +156,6 @@
     const SNAP = JSON.parse(document.getElementById("snapshot").textContent);
     let rows = SNAP.rows;
     let selected = "S-008";
-    let activeStatus = "";
     let activeDate = "";
     let showAllFollowups = false;
     const $ = id => document.getElementById(id);
@@ -168,7 +175,12 @@
     }[status] || "");
     const statusTag = status => `<span class="status ${statusClass(status)}">${escapeHtml(status)}</span>`;
     const countsFor = status => rows.filter(row => row.status === status).length;
-    const relevantRows = () => rows.filter(row => row.status !== "Not relevant" && row.status !== "Duplicate");
+    const stages = ["Qualified", "Review required", "Nurture"];
+    const relevantRows = () => rows.filter(row => stages.includes(row.status));
+    const budget = value => value == null ? "—" : new Intl.NumberFormat("en-IE", {
+      style: "currency", currency: "EUR", notation: "compact", maximumFractionDigits: 2
+    }).format(value);
+    const shortDate = date => new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", {day:"numeric", month:"short", year:"numeric"});
     const recommendedAction = row => row.status === "Review required"
       ? "Confirm scope and ownership before outreach."
       : row.status === "Expired"
@@ -183,42 +195,93 @@
 
     function renderMetrics() {
       const metrics = [
-        ["Relevant leads", relevantRows().length, "total", '<path d="M4 5h16M4 12h16M4 19h16"/>'],
+        ["All signals", rows.length, "total", '<path d="M4 5h16M4 12h16M4 19h16"/>'],
         ["Qualified", countsFor("Qualified"), "qualified", '<path d="m5 12 4 4L19 6"/>'],
         ["Needs review", countsFor("Review required"), "review", '<path d="M12 9v4m0 4h.01"/><path d="M10.3 3.9 2.4 17.5A1.7 1.7 0 0 0 3.9 20h16.2a1.7 1.7 0 0 0 1.5-2.5L13.7 3.9a2 2 0 0 0-3.4 0Z"/>'],
         ["Nurture", countsFor("Nurture"), "nurture", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>']
       ];
-      $("metrics").innerHTML = metrics.map(([label, count, tone, icon]) => `
-        <div class="metric metric-${tone}">
+      $("metrics").innerHTML = metrics.map(([label, count, tone, icon], index) => `
+        <button type="button" class="metric metric-${tone}" data-stage="${stages[index - 1] || ""}" style="--share:${100 * count / (rows.length || 1)}%">
           <span class="metric-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg></span>
-          <div><strong>${escapeHtml(count)}</strong><span>${escapeHtml(label)}</span></div>
-        </div>`).join("");
+          <span><small>${label}</small><strong>${count}</strong></span><span class="arrow" aria-hidden="true">↗</span>
+        </button>`).join("");
+    }
+
+    function openLeads({stage = "", segment = "", source = "", date = "", owner = "", id = ""} = {}) {
+      $("stage").value = stage;
+      $("segment").value = segment;
+      $("source").value = source;
+      $("owner").value = owner;
+      $("search").value = "";
+      activeDate = date;
+      selected = id;
+      renderList();
+      showView("leads");
+      $("lead-list").scrollTop = 0;
+      if (id) {
+        $("lead-list").querySelector('[aria-current="true"]')?.scrollIntoView({block:"nearest"});
+        $("detail").focus();
+      } else {
+        $("tab-leads").focus();
+      }
+    }
+
+    function updateActivity() {
+      const daily = $("activity-mode").value === "day";
+      $("sources").hidden = daily;
+      $("activity-chart").hidden = !daily;
+      $("activity-total").textContent = daily ? "Signals received by day" : "Qualified / total signals";
     }
 
     function renderAnalytics() {
+      const channels = new Map();
+      for (const row of rows) {
+        if (!row.source) continue;
+        const item = channels.get(row.source) || {total:0, qualified:0};
+        item.total++;
+        if (row.status === "Qualified") item.qualified++;
+        channels.set(row.source, item);
+      }
+      const ranked = [...channels].sort((a,b) => b[1].qualified - a[1].qualified || b[1].total - a[1].total);
+      $("source").innerHTML = '<option value="">All sources</option>' + ranked.map(([name]) => `<option>${escapeHtml(name)}</option>`).join("");
+      const peak = Math.max(1, ...ranked.map(([,item]) => item.total));
+      $("sources").innerHTML = ranked.map(([name, {total, qualified}]) => `
+        <button type="button" class="channel" data-source="${escapeHtml(name)}">
+          <span>${escapeHtml(name)}</span><span class="bar"><i style="width:${100*total/peak}%"><b style="width:${100*qualified/total}%"></b></i></span>
+          <span><strong>${qualified}</strong> / ${total}</span><span class="arrow">↗</span>
+        </button>`).join("") || '<p class="chart-empty">No sources</p>';
+      updateActivity();
+      $("pipeline-total").textContent = `${rows.length} signals`;
+      const due = rows.filter(row => row.status === "Qualified" && row.deadline).sort((a,b) => a.deadline.localeCompare(b.deadline));
+      $("deadlines").innerHTML = due.slice(0,4).map(row => `
+        <button type="button" class="deadline" data-followup-id="${escapeHtml(row.id)}">
+          <time class="${row.days_remaining != null && row.days_remaining <= 14 ? "urgent" : ""}">${escapeHtml(shortDate(row.deadline))}</time>
+          <strong>${escapeHtml(row.organisation || row.id)}</strong><span>${budget(row.value_eur)}</span><span class="arrow">↗</span>
+        </button>`).join("") || '<p class="chart-empty">No qualified deadlines</p>';
       const receivedByDay = new Map();
       rows.forEach(row => {
         if (!row.received) return;
         receivedByDay.set(row.received, (receivedByDay.get(row.received) || 0) + 1);
       });
       const days = [...receivedByDay].sort(([first], [second]) => first.localeCompare(second));
-      const width = 720;
+      const width = 510;
       const height = 220;
       const left = 40;
       const right = 12;
       const top = 14;
       const bottom = 34;
       const max = Math.max(1, ...days.map(([, count]) => count));
-      const x = index => left + (days.length < 2 ? 0 : index * (width - left - right) / (days.length - 1));
+      const step = (width - left - right) / Math.max(1, days.length - 1);
+      const hitWidth = Math.min(36, step);
+      const x = index => days.length === 1 ? width / 2 : left + index * step;
       const y = count => top + (max - count) * (height - top - bottom) / max;
       const points = days.map(([, count], index) => [x(index), y(count)]);
       const linePath = points.map(([pointX, pointY], index) => `${index ? "L" : "M"}${pointX.toFixed(1)},${pointY.toFixed(1)}`).join(" ");
       const areaPath = points.length
         ? `${linePath} L${points[points.length - 1][0].toFixed(1)},${height - bottom} L${points[0][0].toFixed(1)},${height - bottom} Z`
         : "";
-      const grid = [0, .5, 1].map(fraction => {
-        const gridY = top + fraction * (height - top - bottom);
-        const value = Math.round(max * (1 - fraction));
+      const grid = [...new Set([max, Math.floor(max / 2), 0])].map(value => {
+        const gridY = y(value);
         return `<line class="chart-gridline" x1="${left}" y1="${gridY}" x2="${width - right}" y2="${gridY}"/><text class="chart-axis" x="${left - 10}" y="${gridY + 4}" text-anchor="end">${value}</text>`;
       }).join("");
       const labelIndexes = days.length < 2
@@ -228,20 +291,22 @@
         const label = new Date(`${days[index][0]}T00:00:00`).toLocaleDateString("en", { month: "short", day: "numeric" });
         return `<text class="chart-axis" x="${x(index)}" y="${height - 8}" text-anchor="${index === 0 ? "start" : index === days.length - 1 ? "end" : "middle"}">${escapeHtml(label)}</text>`;
       }).join("");
-      $("activity-total").textContent = `${rows.length} leads`;
       $("activity-chart").innerHTML = days.length
-        ? `<svg class="activity-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Daily lead activity from ${escapeHtml(days[0][0])} to ${escapeHtml(days[days.length - 1][0])}">
-            <defs><linearGradient id="activity-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#f05050" stop-opacity=".24"/><stop offset="100%" stop-color="#f05050" stop-opacity="0"/></linearGradient></defs>
+        ? `<svg class="activity-svg" viewBox="0 0 ${width} ${height}" role="group" aria-label="Daily lead activity from ${escapeHtml(days[0][0])} to ${escapeHtml(days[days.length - 1][0])}">
+            <defs><linearGradient id="activity-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="var(--blue)" stop-opacity=".24"/><stop offset="100%" stop-color="var(--blue)" stop-opacity="0"/></linearGradient></defs>
             ${grid}<path class="activity-area" d="${areaPath}"/><path class="activity-line" d="${linePath}"/>
-            ${points.map(([pointX, pointY], index) => `<circle class="activity-point${activeDate === days[index][0] ? " is-active" : ""}" cx="${pointX}" cy="${pointY}" r="5" role="button" tabindex="0" data-activity-date="${escapeHtml(days[index][0])}" aria-label="Filter leads received ${escapeHtml(days[index][0])}: ${days[index][1]} leads" aria-pressed="${activeDate === days[index][0]}"><title>${escapeHtml(days[index][0])}: ${days[index][1]} leads</title></circle>`).join("")}${labels}
+            ${points.map(([pointX, pointY], index) => `<g role="button" tabindex="0" data-activity-date="${escapeHtml(days[index][0])}" aria-label="${escapeHtml(days[index][0])}: ${days[index][1]}">
+              <circle class="activity-point" cx="${pointX}" cy="${pointY}" r="4"/>
+              <rect x="${pointX-hitWidth/2}" y="0" width="${hitWidth}" height="${height-bottom}" fill="transparent" stroke="none"/>
+            </g>`).join("")}${labels}
           </svg>`
         : '<p class="chart-empty">No dated leads</p>';
 
       const pipeline = [
-        { name: "Qualified", count: countsFor("Qualified"), color: "#23845b", filter: "Qualified" },
-        { name: "Needs review", count: countsFor("Review required"), color: "#c18417", filter: "Review required" },
-        { name: "Nurture", count: countsFor("Nurture"), color: "#4b73ae", filter: "Nurture" },
-        { name: "Other", count: rows.length - countsFor("Qualified") - countsFor("Review required") - countsFor("Nurture"), color: "#8e94a0", filter: "Other" }
+        { name: "Qualified", count: countsFor("Qualified"), color: "var(--green)", filter: "Qualified" },
+        { name: "Needs review", count: countsFor("Review required"), color: "var(--amber)", filter: "Review required" },
+        { name: "Nurture", count: countsFor("Nurture"), color: "var(--violet)", filter: "Nurture" },
+        { name: "Other", count: rows.length - relevantRows().length, color: "#aab8cb", filter: "Other" }
       ].filter(item => item.count > 0);
       let offset = 0;
       const circumference = 2 * Math.PI * 58;
@@ -249,12 +314,12 @@
         const length = rows.length ? item.count / rows.length * circumference : 0;
         const start = offset;
         offset += length;
-        return `<g class="donut-slice${activeStatus === item.filter ? " is-active" : ""}" role="button" tabindex="0" data-status-filter="${escapeHtml(item.filter)}" aria-label="Filter ${escapeHtml(item.name)}: ${item.count} leads" aria-pressed="${activeStatus === item.filter}" style="--slice-color:${item.color}" transform="rotate(-90 80 80)"><circle cx="80" cy="80" r="58" stroke-dasharray="${length} ${circumference - length}" stroke-dashoffset="${-start}"/></g>`;
+        return `<g class="donut-slice" role="button" tabindex="0" data-status-filter="${item.filter}" aria-label="Open ${item.name}: ${item.count}" style="--slice-color:${item.color}" transform="rotate(-90 80 80)"><circle cx="80" cy="80" r="58" stroke-dasharray="${length} ${circumference - length}" stroke-dashoffset="${-start}"/></g>`;
       }).join("");
       const qualifiedShare = rows.length ? Math.round(countsFor("Qualified") / rows.length * 100) : 0;
       $("pipeline-chart").innerHTML = rows.length
         ? `<div class="pipeline-donut"><svg viewBox="0 0 160 160" role="group" aria-label="Filter by pipeline status"><circle class="donut-track" cx="80" cy="80" r="58"/>${slices}</svg><div class="donut-center"><strong>${qualifiedShare}%</strong><span>qualified</span></div></div>
-          <div class="pipeline-legend">${pipeline.map(item => `<button class="legend-filter" type="button" data-status-filter="${escapeHtml(item.filter)}" aria-pressed="${activeStatus === item.filter}"><span class="legend-swatch" style="--swatch:${item.color}"></span><span>${escapeHtml(item.name)}</span><strong>${item.count}</strong></button>`).join("")}</div>`
+          <div class="pipeline-legend">${pipeline.map(item => `<button class="legend-filter" type="button" data-status-filter="${item.filter}"><span class="legend-swatch" style="--swatch:${item.color}"></span><span>${item.name}</span><strong>${item.count}</strong><span class="arrow">↗</span></button>`).join("")}</div>`
         : '<p class="chart-empty">No leads to display</p>';
 
       const segments = [...new Set(rows.map(row => row.segment).filter(segment => segment && segment !== "Not relevant"))].sort();
@@ -263,44 +328,44 @@
           const segmentRows = rows.filter(row => row.segment === segment);
           const qualified = segmentRows.filter(row => row.status === "Qualified").length;
           const percentage = segmentRows.length ? qualified / segmentRows.length * 100 : 0;
-          return `<button class="segment-row" type="button" data-segment-filter="${escapeHtml(segment)}" aria-pressed="${$("segment").value === segment}">
+          return `<button class="segment-row" type="button" data-segment-filter="${escapeHtml(segment)}">
             <span class="segment-label"><strong>${escapeHtml(segment)}</strong><span>${qualified} qualified / ${segmentRows.length}</span></span>
             <span class="segment-track" role="img" aria-label="${qualified} of ${segmentRows.length} ${escapeHtml(segment)} leads qualified"><span style="width:${percentage}%"></span></span>
-            <strong class="segment-count">${segmentRows.length}</strong>
+            <strong class="segment-count">${Math.round(percentage)}% ↗</strong>
           </button>`;
         }).join("")
         : '<p class="chart-empty">No segments to display</p>';
 
-      const toggleStatus = status => {
-        activeStatus = activeStatus === status ? "" : status;
-        render();
-        showView("leads");
-      };
-      document.querySelectorAll("[data-status-filter]").forEach(button => button.addEventListener("click", () => {
-        toggleStatus(button.dataset.statusFilter);
-      }));
-      document.querySelectorAll('.donut-slice[role="button"]').forEach(slice => slice.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          toggleStatus(slice.dataset.statusFilter);
-        }
-      }));
-      document.querySelectorAll("[data-segment-filter]").forEach(button => button.addEventListener("click", () => {
-        $("segment").value = $("segment").value === button.dataset.segmentFilter ? "" : button.dataset.segmentFilter;
-        render();
-        showView("leads");
-      }));
-      document.querySelectorAll("[data-activity-date]").forEach(point => {
-        const toggleDate = () => {
-          activeDate = activeDate === point.dataset.activityDate ? "" : point.dataset.activityDate;
-          render();
-          showView("leads");
+      document.querySelectorAll("[data-status-filter], [data-activity-date]").forEach(button => {
+        const item = pipeline.find(entry => entry.filter === button.dataset.statusFilter);
+        const preview = () => {
+          if (!item) {
+            $("activity-total").textContent = button.getAttribute("aria-label") + " received";
+            return;
+          }
+          document.querySelector(".donut-center strong").textContent = `${Math.round(item.count / rows.length * 100)}%`;
+          document.querySelector(".donut-center span").textContent = item.name;
+          document.querySelector(`[data-status-filter="${item.filter}"]`).classList.add("highlight");
         };
-        point.addEventListener("click", toggleDate);
-        point.addEventListener("keydown", event => {
+        const restore = () => {
+          if (!item) return updateActivity();
+          document.querySelector(".donut-center strong").textContent = `${qualifiedShare}%`;
+          document.querySelector(".donut-center span").textContent = "qualified";
+          document.querySelector(".donut-slice.highlight")?.classList.remove("highlight");
+        };
+        button.addEventListener("pointerenter", preview);
+        button.addEventListener("focus", preview);
+        button.addEventListener("pointerleave", restore);
+        button.addEventListener("blur", restore);
+        const drill = () => {
+          restore();
+          openLeads({stage:button.dataset.statusFilter, date:button.dataset.activityDate});
+        };
+        button.addEventListener("click", drill);
+        if (button.matches("g")) button.addEventListener("keydown", event => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            toggleDate();
+            drill();
           }
         });
       });
@@ -310,13 +375,14 @@
       const query = $("search").value.trim().toLocaleLowerCase();
       const segment = $("segment").value;
       const owner = $("owner").value;
-      const standardStatuses = ["Qualified", "Review required", "Nurture"];
+      const activeStatus = $("stage").value;
+      const source = $("source").value;
       return rows.filter(row => (!activeStatus
-          || (activeStatus === "Other" ? !standardStatuses.includes(row.status) : row.status === activeStatus))
+          || (activeStatus === "Other" ? !stages.includes(row.status)
+            : activeStatus === "Active" ? stages.includes(row.status) : row.status === activeStatus))
+        && (!source || row.source === source)
         && (!segment || row.segment === segment)
-        && (!owner || (owner === "Unassigned"
-          ? !row.owner && row.status !== "Not relevant" && row.status !== "Duplicate"
-          : row.owner === owner))
+        && (!owner || (row.owner || "Unassigned") === owner)
         && (!activeDate || row.received === activeDate)
         && (!query || [row.id, row.organisation, row.country, row.city, row.segment, row.owner, row.text]
           .some(value => String(value || "").toLocaleLowerCase().includes(query))))
@@ -329,14 +395,8 @@
     function renderList() {
       const visibleRows = filteredRows();
       if (!visibleRows.some(row => row.id === selected)) selected = visibleRows[0]?.id || "";
-      const filters = [
-        activeStatus && (activeStatus === "Other" ? "Other statuses" : activeStatus),
-        activeDate && `Received ${activeDate}`,
-        $("segment").value && $("segment").selectedOptions[0].textContent,
-        $("owner").value && $("owner").selectedOptions[0].textContent
-      ].filter(Boolean);
-      $("result-count").textContent = `${visibleRows.length} of ${rows.length} leads${filters.length ? ` · ${filters.join(" · ")}` : ""}`;
-      const hasFilters = Boolean(activeStatus || activeDate || $("segment").value || $("owner").value || $("search").value.trim());
+      $("result-count").textContent = `${visibleRows.length} of ${rows.length}${activeDate ? ` · ${activeDate}` : ""}`;
+      const hasFilters = activeDate || ["stage","segment","owner","source","search"].some(id => $(id).value);
       $("clear-filters").classList.toggle("hidden", !hasFilters);
       $("lead-list").innerHTML = visibleRows.length ? visibleRows.map(row => {
         const score = row.score == null ? null : Number(row.score);
@@ -346,7 +406,7 @@
           <span class="lead-card-top"><span class="lead-id">${escapeHtml(row.id)}</span>${statusTag(row.status)}</span>
           <span class="lead-name">${escapeHtml(row.organisation || "Unknown organisation")}</span>
           <span class="lead-meta">${escapeHtml([row.city, row.country].filter(Boolean).join(", ") || "Location unknown")}</span>
-          <span class="lead-score-line"><span>${escapeHtml(row.priority || "Lead score")}</span><strong>${row.score == null ? "—" : `${escapeHtml(row.score)}%`}</strong></span>
+          <span class="lead-score-line"><span>${escapeHtml(row.priority || "Lead score")}</span><strong>${row.score == null ? "—" : escapeHtml(row.score)}</strong></span>
           <span class="lead-score-track"><span style="width:${scoreWidth}%"></span></span>
         </button>`;
       }).join("") : '<p class="empty-state">No leads match these filters.</p>';
@@ -355,7 +415,7 @@
           selected = button.dataset.id;
           renderList();
           $("detail").focus({ preventScroll: true });
-          if (window.matchMedia("(max-width: 700px)").matches) {
+          if (window.matchMedia("(max-width: 960px)").matches) {
             $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
           }
         });
@@ -424,36 +484,28 @@
     }
 
     function renderFollowups() {
-      const order = { "Review required": 0, "Expired": 1, "Qualified": 2, "Nurture": 3 };
-      const queue = relevantRows().sort((first, second) =>
-        (order[first.status] ?? 4) - (order[second.status] ?? 4)
-        || String(first.deadline || "9999-12-31").localeCompare(String(second.deadline || "9999-12-31"))
-        || (second.score ?? -1) - (first.score ?? -1));
+      const sort = $("followup-sort").value;
+      const queue = relevantRows().sort((a,b) => {
+        const deadline = (a.deadline || "9999").localeCompare(b.deadline || "9999");
+        const priority = stages.indexOf(a.status) - stages.indexOf(b.status);
+        const primary = sort === "budget" ? (b.value_eur ?? -1) - (a.value_eur ?? -1)
+          : sort === "deadline" ? deadline : priority;
+        return primary || priority || deadline || (b.score ?? -1) - (a.score ?? -1);
+      });
       const visible = showAllFollowups ? queue : queue.slice(0, 8);
-      $("followup-count").textContent = `${queue.length} relevant leads`;
-      $("overview-action-count").textContent = countsFor("Review required");
+      $("followup-count").textContent = `${visible.length} of ${queue.length} active leads`;
       $("followup-list").innerHTML = visible.length ? visible.map((row, index) => `
         <button class="followup-row" type="button" data-followup-id="${escapeHtml(row.id)}">
           <span class="followup-rank">${String(index + 1).padStart(2, "0")}</span>
           <span class="followup-main">
             <span class="followup-top"><strong>${escapeHtml(row.organisation || "Unknown organisation")}</strong>${statusTag(row.status)}</span>
             <span class="followup-action">${escapeHtml(recommendedAction(row))}</span>
-            <span class="followup-meta"><span>${escapeHtml(row.owner || "Unassigned")}</span><span>${row.deadline ? `Deadline ${escapeHtml(row.deadline)}` : "No deadline"}</span></span>
+            <span class="followup-meta"><span>${escapeHtml(row.owner || "Unassigned")}</span><span>${row.deadline ? shortDate(row.deadline) : "No deadline"}</span>${row.value_eur == null ? "" : `<strong>${budget(row.value_eur)} budget</strong>`}</span>
           </span>
           <span class="followup-arrow" aria-hidden="true">→</span>
         </button>`).join("") : '<p class="empty-state">No follow-ups to show.</p>';
       $("show-more-followups").classList.toggle("hidden", queue.length <= 8);
-      $("show-more-followups").textContent = showAllFollowups ? "Show priority leads" : `Show all ${queue.length} follow-ups`;
-      $("followup-list").querySelectorAll("[data-followup-id]").forEach(button => button.addEventListener("click", () => {
-        selected = button.dataset.followupId;
-        activeStatus = "";
-        activeDate = "";
-        $("search").value = "";
-        $("segment").value = "";
-        $("owner").value = "";
-        showView("leads");
-        render();
-      }));
+      $("show-more-followups").textContent = showAllFollowups ? "Show fewer" : `Show all ${queue.length} follow-ups`;
     }
 
     function renderTeam() {
@@ -474,34 +526,27 @@
       const assigned = owners.filter(([owner]) => owner !== "Unassigned").length;
       const unassigned = byOwner.get("Unassigned")?.total || 0;
       $("team-metrics").innerHTML = [
-        ["Relevant leads", pipeline.length, "total"],
+        ["Active leads", pipeline.length, "total"],
         ["Assigned owners", assigned, "qualified"],
         ["Unassigned", unassigned, "review"],
         ["Duplicates", countsFor("Duplicate"), "other"]
       ].map(([label, count, tone]) => `<div class="team-metric team-metric-${tone}"><strong>${count}</strong><span>${label}</span></div>`).join("");
+      const peak = Math.max(1, ...owners.map(([, stats]) => stats.total));
       $("owner-chart").innerHTML = owners.length ? owners.map(([owner, stats]) => {
         const segments = [
           ["qualified", stats.qualified],
           ["review", stats.review],
-          ["nurture", stats.nurture],
-          ["other", stats.total - stats.qualified - stats.review - stats.nurture]
+          ["nurture", stats.nurture]
         ].filter(([, count]) => count > 0).map(([tone, count]) =>
-          `<span class="owner-stack-${tone}" style="width:${count / stats.total * 100}%" aria-hidden="true"></span>`).join("");
-        const filterValue = owner === "Unassigned" ? "Unassigned" : owner;
-        return `<button class="owner-row" type="button" data-owner-filter="${escapeHtml(filterValue)}">
-          <span class="owner-info"><strong>${escapeHtml(owner)}</strong><small>${stats.total} leads · ${stats.qualified} qualified</small></span>
-          <span class="owner-stack" role="img" aria-label="${stats.qualified} qualified, ${stats.review} needs review, ${stats.nurture} nurture, ${stats.total - stats.qualified - stats.review - stats.nurture} other">${segments}</span>
+          `<span class="owner-stack-${tone}" style="width:${count / peak * 100}%" aria-hidden="true"></span>`).join("");
+        return `<button class="owner-row" type="button" data-owner-filter="${escapeHtml(owner)}">
+          <span class="owner-info"><strong>${escapeHtml(owner)}</strong><small>${stats.qualified} qualified · ${stats.review} review</small></span>
+          <span class="owner-stack" role="img" aria-label="${stats.nurture} nurture">${segments}</span>
           <strong class="owner-count">${stats.total}</strong>
         </button>`;
       }).join("") : '<p class="empty-state">No assigned leads yet.</p>';
       $("owner-chart").querySelectorAll("[data-owner-filter]").forEach(button => button.addEventListener("click", () => {
-        activeStatus = "";
-        activeDate = "";
-        $("search").value = "";
-        $("segment").value = "";
-        $("owner").value = button.dataset.ownerFilter;
-        showView("leads");
-        render();
+        openLeads({owner:button.dataset.ownerFilter, stage:"Active"});
       }));
     }
 
@@ -563,12 +608,14 @@
         if (/^[\s]*[=+\-@]/.test(text)) text = "'" + text;
         return `"${text.replaceAll('"', '""')}"`;
       };
-      const csv = ["\ufeff" + fields.map(quote).join(","), ...filteredRows().map(row => fields.map(field => quote(row[field])).join(","))].join("\r\n");
+      const records = !$("panel-leads").hidden ? filteredRows() : !$("panel-overview").hidden ? rows : relevantRows();
+      const csv = ["\ufeff" + fields.map(quote).join(","), ...records.map(row => fields.map(field => quote(row[field])).join(","))].join("\r\n");
       download("hydronics-leads.csv", csv, "text/csv");
     }
 
     function showView(view) {
       const adding = view === "add";
+      $("export").hidden = adding;
       const titles = {
         overview: "Sales overview",
         leads: "Leads",
@@ -620,9 +667,17 @@
       };
     }
 
-    $("search").addEventListener("input", render);
-    $("segment").addEventListener("change", render);
-    $("owner").addEventListener("change", render);
+    $("search").addEventListener("input", renderList);
+    for (const id of ["segment","owner","source","stage"]) $(id).addEventListener("change", renderList);
+    $("activity-mode").addEventListener("change", updateActivity);
+    $("followup-sort").addEventListener("change", renderFollowups);
+    $("dashboard-panel").addEventListener("click", event => {
+      const target = event.target.closest("[data-followup-id],[data-segment-filter],[data-source],[data-stage]");
+      if (!target) return;
+      const {followupId, segmentFilter, source, stage} = target.dataset;
+      openLeads({id:followupId, segment:segmentFilter, source, stage});
+    });
+    document.querySelector(".brand").addEventListener("click", () => showView("overview"));
     $("workspace-tabs").addEventListener("click", event => {
       const tab = event.target.closest("[data-view-tab]");
       if (tab) showView(tab.dataset.viewTab);
@@ -647,14 +702,7 @@
       showAllFollowups = !showAllFollowups;
       renderFollowups();
     });
-    $("clear-filters").addEventListener("click", () => {
-      activeStatus = "";
-      activeDate = "";
-      $("search").value = "";
-      $("segment").value = "";
-      $("owner").value = "";
-      render();
-    });
+    $("clear-filters").addEventListener("click", () => openLeads());
     $("export").addEventListener("click", exportLeads);
     $("add-button").addEventListener("click", () => showView("add"));
     $("back-button").addEventListener("click", () => showView("leads"));
@@ -671,7 +719,7 @@
       if (result) {
         rows = [...result.rows, ...rows.filter(row => !result.rows.some(item => item.id === row.id))];
         selected = result.rows[0]?.id || "";
-        activeStatus = "";
+        $("stage").value = "";
         activeDate = "";
         $("search").value = "";
         $("segment").value = "";
@@ -700,7 +748,7 @@
       if (result) {
         rows = result.rows;
         selected = rows[0]?.id || "";
-        activeStatus = "";
+        $("stage").value = "";
         activeDate = "";
         $("search").value = "";
         $("segment").value = "";

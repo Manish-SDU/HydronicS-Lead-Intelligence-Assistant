@@ -90,7 +90,11 @@ Streamlit implementation is included but could not be runtime-tested in the buil
 
 `read_workbook` → `heuristic` or `llm_assess` → strict schema and verbatim evidence checks → deterministic deadline parsing, score and routing → conservative duplicate grouping → status/next action → browser or Streamlit interface.
 
-The browser dashboard is generated from `docs/dashboard_template.html`. Its Overview, Leads, Follow-ups and Team coverage views separate pipeline trends, lead search/detail, prioritized next actions and ownership gaps; chart and owner selections filter the lead pipeline. `build_demo.py` writes both `demo.html` and the GitHub Pages entry point, `index.html`. The header logo, ICO favicon and contextual Danffy artwork are served from `assets/`.
+The browser dashboard is generated from `docs/dashboard_template.html`. `build_demo.py` writes both `demo.html` and the GitHub Pages entry point, `index.html`. The header logo, ICO favicon and contextual Danffy artwork are served from `assets/`.
+
+- **Overview:** compare qualified and total signals by source, switch to daily activity, or open one of the next four qualified deadlines. Red dates are within 14 days of the analysis reference date.
+- **Leads:** opening a chart starts a fresh selection. Combine status, segment, owner, source and search filters here, then export matching records.
+- **Follow-ups and Team:** active leads are Qualified, Review required or Nurture. Sort follow-ups by priority (qualified first), deadline or project budget. Team bars share a common scale and open the owner's active leads. Exports from either view include all active leads.
 
 - `src/ingestion.py`: workbook schema and immutable source fields.
 - `src/classifier.py`: offline rules and live LLM adapter; `src/schemas.py`: validation.
