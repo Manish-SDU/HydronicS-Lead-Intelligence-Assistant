@@ -2,6 +2,7 @@
 import json,os,io,webbrowser,argparse
 from datetime import date
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from urllib.parse import urlsplit
 from src.ingestion import ROOT,read_workbook,Signal
 from src.pipeline import process,summary
 
@@ -18,11 +19,12 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(body,bytes):body=json.dumps(body,ensure_ascii=False).encode()
         self.send_response(status);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(body)
     def do_GET(self):
-        if self.path=='/':self.respond(200,PAGE.read_bytes(),'text/html; charset=utf-8')
-        elif self.path in ASSETS:
-            mime='text/css' if self.path.endswith('.css') else ('image/svg+xml' if self.path.endswith('.svg') else 'image/png')
-            self.respond(200,ASSETS[self.path].read_bytes(),mime)
-        elif self.path=='/api/health':self.respond(200,{'live':True,'model':os.getenv('LLM_MODEL','qwen2.5:7b'),'endpoint':os.getenv('LLM_ENDPOINT','http://localhost:11434/v1')})
+        path=urlsplit(self.path).path
+        if path=='/':self.respond(200,PAGE.read_bytes(),'text/html; charset=utf-8')
+        elif path in ASSETS:
+            mime='text/css' if path.endswith('.css') else ('image/svg+xml' if path.endswith('.svg') else 'image/png')
+            self.respond(200,ASSETS[path].read_bytes(),mime)
+        elif path=='/api/health':self.respond(200,{'live':True,'model':os.getenv('LLM_MODEL','qwen2.5:7b'),'endpoint':os.getenv('LLM_ENDPOINT','http://localhost:11434/v1')})
         else:self.respond(404,{'error':'Not found'})
     def do_POST(self):
         try:

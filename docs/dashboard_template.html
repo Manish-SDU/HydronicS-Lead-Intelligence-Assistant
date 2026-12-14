@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/svg+xml" href="./assets/danfoss-logo.svg">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=2">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=3">
 </head>
 <body>
   <div class="app-shell">
@@ -16,10 +16,6 @@
         <span>Lead intelligence</span>
       </a>
       <div class="header-tools">
-        <label class="global-search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
-          <input id="search" type="search" placeholder="Search leads" aria-label="Search leads">
-        </label>
         <div class="header-actions">
           <button id="add-button" class="button primary" type="button" aria-controls="add-signal">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -33,50 +29,92 @@
       </div>
     </header>
 
-    <main>
-        <section id="dashboard-panel" class="dashboard-panel">
-          <section class="page-heading" aria-labelledby="page-title">
-            <div><span class="eyebrow">HYDRONICS · SALES</span><h1 id="page-title">Sales overview</h1></div>
-            <time id="today"></time>
-          </section>
-
+    <main id="app-main">
+      <section class="page-heading" aria-labelledby="page-title">
+        <div><span class="eyebrow">HYDRONICS · SALES</span><h1 id="page-title">Sales overview</h1></div>
+      </section>
+      <nav id="workspace-tabs" class="workspace-tabs" role="tablist" aria-label="Sales workspace">
+        <button id="tab-overview" class="workspace-tab" type="button" role="tab" data-view-tab="overview" aria-controls="panel-overview" aria-selected="true">Overview</button>
+        <button id="tab-leads" class="workspace-tab" type="button" role="tab" data-view-tab="leads" aria-controls="panel-leads" aria-selected="false" tabindex="-1">Leads</button>
+        <button id="tab-followups" class="workspace-tab" type="button" role="tab" data-view-tab="followups" aria-controls="panel-followups" aria-selected="false" tabindex="-1">Follow-ups</button>
+        <button id="tab-team" class="workspace-tab" type="button" role="tab" data-view-tab="team" aria-controls="panel-team" aria-selected="false" tabindex="-1">Team</button>
+      </nav>
+      <section id="dashboard-panel" class="dashboard-panel">
+        <section id="panel-overview" class="view-panel" role="tabpanel" data-view-panel="overview" aria-labelledby="tab-overview" tabindex="0">
           <section id="metrics" class="metrics" aria-label="Lead counts"></section>
 
           <section class="analytics" aria-label="Lead analytics">
             <article class="chart-panel activity-panel">
               <div class="chart-heading">
-                <div><h2>Lead activity</h2><p>New signals by day · select a point to filter</p></div>
+                <div><h2>Lead activity</h2><p>New signals</p></div>
                 <span id="activity-total" class="chart-total"></span>
               </div>
               <div id="activity-chart" class="activity-chart"></div>
             </article>
             <article class="chart-panel pipeline-panel">
-              <div class="chart-heading"><div><h2>Pipeline</h2><p>Select a status to filter</p></div></div>
+              <div class="chart-heading"><div><h2>Pipeline</h2><p>Lead status</p></div></div>
               <div id="pipeline-chart" class="pipeline-chart"></div>
             </article>
             <article class="chart-panel segment-panel">
-              <div class="chart-heading"><div><h2>Segments</h2><p>Qualified share · select a segment to filter</p></div></div>
+              <div class="chart-heading"><div><h2>Segments</h2><p>Qualified share</p></div></div>
               <div id="segment-chart" class="segment-chart"></div>
             </article>
           </section>
+          <button class="overview-action" type="button" data-open-view="followups">
+            <span class="overview-action-count" id="overview-action-count"></span>
+            <span><strong>Priority follow-ups</strong><small>Review the next leads to move forward</small></span>
+            <span class="overview-action-arrow" aria-hidden="true">→</span>
+          </button>
+        </section>
 
-          <section id="inbox" class="workspace" aria-label="Lead inbox">
+        <section id="panel-leads" class="view-panel" role="tabpanel" data-view-panel="leads" aria-labelledby="tab-leads" tabindex="0" hidden>
+          <section id="inbox" class="workspace">
             <div class="queue-panel">
-              <div class="panel-heading">
-                <div><h2>Lead queue</h2><p id="result-count"></p></div>
+              <div class="panel-heading queue-heading">
+                <div><h2>Lead pipeline</h2><p id="result-count"></p></div>
+                <label class="search-box">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
+                  <input id="search" type="search" placeholder="Search leads" aria-label="Search leads">
+                </label>
                 <div class="queue-tools">
                   <label class="sr-only" for="segment">Filter by segment</label>
                   <select id="segment" aria-label="Filter by segment"></select>
-                  <button id="clear-filters" class="clear-filters hidden" type="button">Clear filters</button>
+                  <label class="sr-only" for="owner">Filter by owner</label>
+                  <select id="owner" aria-label="Filter by owner"></select>
+                  <button id="clear-filters" class="clear-filters hidden" type="button">Clear</button>
                 </div>
               </div>
               <div id="lead-list" class="lead-list" role="listbox" aria-label="Sales leads"></div>
             </div>
-
             <article id="detail" class="panel detail" tabindex="-1" aria-live="polite" aria-label="Selected lead"></article>
           </section>
+        </section>
 
-          <section id="add-signal" class="panel add-panel hidden" aria-labelledby="add-title">
+        <section id="panel-followups" class="view-panel" role="tabpanel" data-view-panel="followups" aria-labelledby="tab-followups" tabindex="0" hidden>
+          <div class="followup-heading">
+            <div><h2>Priority queue</h2><p id="followup-count"></p></div>
+            <button class="button" type="button" data-open-view="leads">Open lead pipeline</button>
+          </div>
+          <section id="followup-list" class="followup-list" aria-label="Prioritized follow-ups"></section>
+          <button id="show-more-followups" class="show-more hidden" type="button">Show all follow-ups</button>
+        </section>
+
+        <section id="panel-team" class="view-panel" role="tabpanel" data-view-panel="team" aria-labelledby="tab-team" tabindex="0" hidden>
+          <section id="team-metrics" class="team-metrics" aria-label="Team lead summary"></section>
+          <section class="team-panel">
+            <div class="panel-heading">
+              <div><h2>Lead ownership</h2><p>Assigned load and routing gaps</p></div>
+              <div class="owner-legend" aria-label="Lead status colors">
+                <span><i class="legend-swatch qualified-swatch"></i>Qualified</span>
+                <span><i class="legend-swatch review-swatch"></i>Review</span>
+                <span><i class="legend-swatch nurture-swatch"></i>Nurture</span>
+              </div>
+            </div>
+            <div id="owner-chart" class="owner-chart"></div>
+          </section>
+        </section>
+
+        <section id="add-signal" class="panel add-panel hidden" aria-labelledby="add-title">
       <div class="panel-heading">
         <div><h2 id="add-title">Add a signal</h2><p>Classify a new signal or import the sample workbook.</p></div>
         <button id="back-button" class="button" type="button">Back to leads</button>
@@ -101,7 +139,6 @@
         </div>
       </div>
       <p id="request-status" class="request-status" role="status" aria-live="polite"></p>
-          </section>
         </section>
     </main>
   </div>
@@ -113,6 +150,7 @@
     let selected = "S-008";
     let activeStatus = "";
     let activeDate = "";
+    let showAllFollowups = false;
     const $ = id => document.getElementById(id);
     const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -130,10 +168,22 @@
     }[status] || "");
     const statusTag = status => `<span class="status ${statusClass(status)}">${escapeHtml(status)}</span>`;
     const countsFor = status => rows.filter(row => row.status === status).length;
+    const relevantRows = () => rows.filter(row => row.status !== "Not relevant" && row.status !== "Duplicate");
+    const recommendedAction = row => row.status === "Review required"
+      ? "Confirm scope and ownership before outreach."
+      : row.status === "Expired"
+        ? "Check whether the tender reopened before follow-up."
+        : row.status === "Duplicate"
+          ? `Use the main record ${row.canonical_id}; avoid a duplicate follow-up.`
+          : row.status === "Not relevant"
+            ? "Keep this outside the HydronicS pipeline."
+            : row.status === "Nurture"
+              ? "Confirm the project stage and next milestone."
+              : row.next_action || "Review lead details.";
 
     function renderMetrics() {
       const metrics = [
-        ["Total leads", rows.length, "total", '<path d="M4 5h16M4 12h16M4 19h16"/>'],
+        ["Relevant leads", relevantRows().length, "total", '<path d="M4 5h16M4 12h16M4 19h16"/>'],
         ["Qualified", countsFor("Qualified"), "qualified", '<path d="m5 12 4 4L19 6"/>'],
         ["Needs review", countsFor("Review required"), "review", '<path d="M12 9v4m0 4h.01"/><path d="M10.3 3.9 2.4 17.5A1.7 1.7 0 0 0 3.9 20h16.2a1.7 1.7 0 0 0 1.5-2.5L13.7 3.9a2 2 0 0 0-3.4 0Z"/>'],
         ["Nurture", countsFor("Nurture"), "nurture", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>']
@@ -194,14 +244,16 @@
         { name: "Other", count: rows.length - countsFor("Qualified") - countsFor("Review required") - countsFor("Nurture"), color: "#8e94a0", filter: "Other" }
       ].filter(item => item.count > 0);
       let offset = 0;
-      const stops = pipeline.map(item => {
+      const circumference = 2 * Math.PI * 58;
+      const slices = pipeline.map(item => {
+        const length = rows.length ? item.count / rows.length * circumference : 0;
         const start = offset;
-        offset += rows.length ? item.count / rows.length * 100 : 0;
-        return `${item.color} ${start}% ${offset}%`;
-      });
+        offset += length;
+        return `<g class="donut-slice${activeStatus === item.filter ? " is-active" : ""}" role="button" tabindex="0" data-status-filter="${escapeHtml(item.filter)}" aria-label="Filter ${escapeHtml(item.name)}: ${item.count} leads" aria-pressed="${activeStatus === item.filter}" style="--slice-color:${item.color}" transform="rotate(-90 80 80)"><circle cx="80" cy="80" r="58" stroke-dasharray="${length} ${circumference - length}" stroke-dashoffset="${-start}"/></g>`;
+      }).join("");
       const qualifiedShare = rows.length ? Math.round(countsFor("Qualified") / rows.length * 100) : 0;
       $("pipeline-chart").innerHTML = rows.length
-        ? `<div class="pipeline-donut" role="img" aria-label="${qualifiedShare}% qualified leads" style="--donut-stops:${stops.join(",")}"><div class="donut-center"><strong>${qualifiedShare}%</strong><span>qualified</span></div></div>
+        ? `<div class="pipeline-donut"><svg viewBox="0 0 160 160" role="group" aria-label="Filter by pipeline status"><circle class="donut-track" cx="80" cy="80" r="58"/>${slices}</svg><div class="donut-center"><strong>${qualifiedShare}%</strong><span>qualified</span></div></div>
           <div class="pipeline-legend">${pipeline.map(item => `<button class="legend-filter" type="button" data-status-filter="${escapeHtml(item.filter)}" aria-pressed="${activeStatus === item.filter}"><span class="legend-swatch" style="--swatch:${item.color}"></span><span>${escapeHtml(item.name)}</span><strong>${item.count}</strong></button>`).join("")}</div>`
         : '<p class="chart-empty">No leads to display</p>';
 
@@ -219,18 +271,30 @@
         }).join("")
         : '<p class="chart-empty">No segments to display</p>';
 
-      document.querySelectorAll("[data-status-filter]").forEach(button => button.addEventListener("click", () => {
-        activeStatus = activeStatus === button.dataset.statusFilter ? "" : button.dataset.statusFilter;
+      const toggleStatus = status => {
+        activeStatus = activeStatus === status ? "" : status;
         render();
+        showView("leads");
+      };
+      document.querySelectorAll("[data-status-filter]").forEach(button => button.addEventListener("click", () => {
+        toggleStatus(button.dataset.statusFilter);
+      }));
+      document.querySelectorAll('.donut-slice[role="button"]').forEach(slice => slice.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          toggleStatus(slice.dataset.statusFilter);
+        }
       }));
       document.querySelectorAll("[data-segment-filter]").forEach(button => button.addEventListener("click", () => {
         $("segment").value = $("segment").value === button.dataset.segmentFilter ? "" : button.dataset.segmentFilter;
         render();
+        showView("leads");
       }));
       document.querySelectorAll("[data-activity-date]").forEach(point => {
         const toggleDate = () => {
           activeDate = activeDate === point.dataset.activityDate ? "" : point.dataset.activityDate;
           render();
+          showView("leads");
         };
         point.addEventListener("click", toggleDate);
         point.addEventListener("keydown", event => {
@@ -245,12 +309,16 @@
     function filteredRows() {
       const query = $("search").value.trim().toLocaleLowerCase();
       const segment = $("segment").value;
+      const owner = $("owner").value;
       const standardStatuses = ["Qualified", "Review required", "Nurture"];
       return rows.filter(row => (!activeStatus
           || (activeStatus === "Other" ? !standardStatuses.includes(row.status) : row.status === activeStatus))
         && (!segment || row.segment === segment)
+        && (!owner || (owner === "Unassigned"
+          ? !row.owner && row.status !== "Not relevant" && row.status !== "Duplicate"
+          : row.owner === owner))
         && (!activeDate || row.received === activeDate)
-        && (!query || [row.id, row.organisation, row.country, row.city, row.segment, row.text]
+        && (!query || [row.id, row.organisation, row.country, row.city, row.segment, row.owner, row.text]
           .some(value => String(value || "").toLocaleLowerCase().includes(query))))
         .sort((a, b) => Number(b.status === "Qualified") - Number(a.status === "Qualified")
           || Number(b.status === "Review required") - Number(a.status === "Review required")
@@ -261,8 +329,14 @@
     function renderList() {
       const visibleRows = filteredRows();
       if (!visibleRows.some(row => row.id === selected)) selected = visibleRows[0]?.id || "";
-      $("result-count").textContent = `${visibleRows.length} of ${rows.length} leads`;
-      const hasFilters = Boolean(activeStatus || activeDate || $("segment").value || $("search").value.trim());
+      const filters = [
+        activeStatus && (activeStatus === "Other" ? "Other statuses" : activeStatus),
+        activeDate && `Received ${activeDate}`,
+        $("segment").value && $("segment").selectedOptions[0].textContent,
+        $("owner").value && $("owner").selectedOptions[0].textContent
+      ].filter(Boolean);
+      $("result-count").textContent = `${visibleRows.length} of ${rows.length} leads${filters.length ? ` · ${filters.join(" · ")}` : ""}`;
+      const hasFilters = Boolean(activeStatus || activeDate || $("segment").value || $("owner").value || $("search").value.trim());
       $("clear-filters").classList.toggle("hidden", !hasFilters);
       $("lead-list").innerHTML = visibleRows.length ? visibleRows.map(row => {
         const score = row.score == null ? null : Number(row.score);
@@ -294,9 +368,7 @@
         $("detail").innerHTML = '<p class="empty-state">Choose a lead to see its next step.</p>';
         return;
       }
-      const deadline = row.deadline
-        ? `${escapeHtml(row.deadline)}${row.days_remaining == null ? "" : ` · ${escapeHtml(row.days_remaining)} days`}`
-        : "Unknown";
+      const deadline = row.deadline ? escapeHtml(row.deadline) : "Unknown";
       const owner = row.owner
         ? `<strong>${escapeHtml(row.owner)}</strong>${row.owner_email ? `<a href="mailto:${escapeHtml(row.owner_email)}">${escapeHtml(row.owner_email)}</a>` : ""}`
         : `<strong>Unassigned</strong><span>Needs routing review</span>`;
@@ -322,17 +394,7 @@
         : row.status === "Not relevant" ? "wave" : "result";
       const mascotAlt = mascotPose === "wrench" ? "Danffy reviewing a lead"
         : mascotPose === "wave" ? "Danffy guiding the lead review" : "Danffy highlighting a sales lead";
-      const advice = row.status === "Review required"
-        ? "Confirm the scope, owner or missing details before anyone contacts this lead."
-        : row.status === "Expired"
-          ? "Check whether the tender reopened; do not pursue an expired deadline."
-          : row.status === "Duplicate"
-            ? `Use the main record ${row.canonical_id}; do not create a second follow-up.`
-            : row.status === "Not relevant"
-              ? "Keep this out of the HydronicS queue."
-              : row.status === "Nurture"
-                ? "Confirm the project stage and set a follow-up for its next milestone."
-                : row.next_action;
+      const advice = recommendedAction(row);
 
       $("detail").innerHTML = `
         <div class="detail-top">
@@ -361,9 +423,89 @@
       $("copy-next-step").addEventListener("click", () => copyNextStep(advice));
     }
 
+    function renderFollowups() {
+      const order = { "Review required": 0, "Expired": 1, "Qualified": 2, "Nurture": 3 };
+      const queue = relevantRows().sort((first, second) =>
+        (order[first.status] ?? 4) - (order[second.status] ?? 4)
+        || String(first.deadline || "9999-12-31").localeCompare(String(second.deadline || "9999-12-31"))
+        || (second.score ?? -1) - (first.score ?? -1));
+      const visible = showAllFollowups ? queue : queue.slice(0, 8);
+      $("followup-count").textContent = `${queue.length} relevant leads`;
+      $("overview-action-count").textContent = countsFor("Review required");
+      $("followup-list").innerHTML = visible.length ? visible.map((row, index) => `
+        <button class="followup-row" type="button" data-followup-id="${escapeHtml(row.id)}">
+          <span class="followup-rank">${String(index + 1).padStart(2, "0")}</span>
+          <span class="followup-main">
+            <span class="followup-top"><strong>${escapeHtml(row.organisation || "Unknown organisation")}</strong>${statusTag(row.status)}</span>
+            <span class="followup-action">${escapeHtml(recommendedAction(row))}</span>
+            <span class="followup-meta"><span>${escapeHtml(row.owner || "Unassigned")}</span><span>${row.deadline ? `Deadline ${escapeHtml(row.deadline)}` : "No deadline"}</span></span>
+          </span>
+          <span class="followup-arrow" aria-hidden="true">→</span>
+        </button>`).join("") : '<p class="empty-state">No follow-ups to show.</p>';
+      $("show-more-followups").classList.toggle("hidden", queue.length <= 8);
+      $("show-more-followups").textContent = showAllFollowups ? "Show priority leads" : `Show all ${queue.length} follow-ups`;
+      $("followup-list").querySelectorAll("[data-followup-id]").forEach(button => button.addEventListener("click", () => {
+        selected = button.dataset.followupId;
+        activeStatus = "";
+        activeDate = "";
+        $("search").value = "";
+        $("segment").value = "";
+        $("owner").value = "";
+        showView("leads");
+        render();
+      }));
+    }
+
+    function renderTeam() {
+      const pipeline = relevantRows();
+      const byOwner = new Map();
+      pipeline.forEach(row => {
+        const owner = row.owner || "Unassigned";
+        const stats = byOwner.get(owner) || { total: 0, qualified: 0, review: 0, nurture: 0 };
+        stats.total++;
+        if (row.status === "Qualified") stats.qualified++;
+        if (row.status === "Review required") stats.review++;
+        if (row.status === "Nurture") stats.nurture++;
+        byOwner.set(owner, stats);
+      });
+      const owners = [...byOwner.entries()].sort((first, second) =>
+        Number(second[0] === "Unassigned") - Number(first[0] === "Unassigned")
+        || second[1].total - first[1].total || first[0].localeCompare(second[0]));
+      const assigned = owners.filter(([owner]) => owner !== "Unassigned").length;
+      const unassigned = byOwner.get("Unassigned")?.total || 0;
+      $("team-metrics").innerHTML = [
+        ["Relevant leads", pipeline.length, "total"],
+        ["Assigned owners", assigned, "qualified"],
+        ["Unassigned", unassigned, "review"],
+        ["Duplicates", countsFor("Duplicate"), "other"]
+      ].map(([label, count, tone]) => `<div class="team-metric team-metric-${tone}"><strong>${count}</strong><span>${label}</span></div>`).join("");
+      $("owner-chart").innerHTML = owners.length ? owners.map(([owner, stats]) => {
+        const segments = [
+          ["qualified", stats.qualified],
+          ["review", stats.review],
+          ["nurture", stats.nurture],
+          ["other", stats.total - stats.qualified - stats.review - stats.nurture]
+        ].filter(([, count]) => count > 0).map(([tone, count]) =>
+          `<span class="owner-stack-${tone}" style="width:${count / stats.total * 100}%" aria-hidden="true"></span>`).join("");
+        const filterValue = owner === "Unassigned" ? "Unassigned" : owner;
+        return `<button class="owner-row" type="button" data-owner-filter="${escapeHtml(filterValue)}">
+          <span class="owner-info"><strong>${escapeHtml(owner)}</strong><small>${stats.total} leads · ${stats.qualified} qualified</small></span>
+          <span class="owner-stack" role="img" aria-label="${stats.qualified} qualified, ${stats.review} needs review, ${stats.nurture} nurture, ${stats.total - stats.qualified - stats.review - stats.nurture} other">${segments}</span>
+          <strong class="owner-count">${stats.total}</strong>
+        </button>`;
+      }).join("") : '<p class="empty-state">No assigned leads yet.</p>';
+      $("owner-chart").querySelectorAll("[data-owner-filter]").forEach(button => button.addEventListener("click", () => {
+        activeStatus = "";
+        activeDate = "";
+        $("search").value = "";
+        $("segment").value = "";
+        $("owner").value = button.dataset.ownerFilter;
+        showView("leads");
+        render();
+      }));
+    }
+
     function render() {
-      renderMetrics();
-      renderAnalytics();
       const segments = [...new Set(rows.map(row => row.segment).filter(Boolean))].sort();
       const currentSegment = $("segment").value;
       $("segment").innerHTML = '<option value="">All segments</option>'
@@ -372,6 +514,15 @@
           return `<option value="${escapeHtml(segment)}">${escapeHtml(label)}</option>`;
         }).join("");
       if (segments.includes(currentSegment)) $("segment").value = currentSegment;
+      const currentOwner = $("owner").value;
+      const owners = [...new Set(rows.map(row => row.owner).filter(Boolean))].sort();
+      $("owner").innerHTML = '<option value="">All owners</option><option value="Unassigned">Unassigned</option>'
+        + owners.map(owner => `<option value="${escapeHtml(owner)}">${escapeHtml(owner)}</option>`).join("");
+      if (currentOwner === "Unassigned" || owners.includes(currentOwner)) $("owner").value = currentOwner;
+      renderMetrics();
+      renderAnalytics();
+      renderFollowups();
+      renderTeam();
       renderList();
     }
 
@@ -417,9 +568,27 @@
     }
 
     function showView(view) {
-      $("dashboard-panel").classList.toggle("is-adding", view === "add");
-      $("add-signal").classList.toggle("hidden", view !== "add");
-      if (view === "inbox") $("search").focus({ preventScroll: true });
+      const adding = view === "add";
+      const titles = {
+        overview: "Sales overview",
+        leads: "Leads",
+        followups: "Follow-ups",
+        team: "Team",
+        add: "Add a signal"
+      };
+      $("dashboard-panel").classList.toggle("is-adding", adding);
+      $("app-main").classList.toggle("is-adding", adding);
+      $("workspace-tabs").classList.toggle("hidden", adding);
+      $("add-signal").classList.toggle("hidden", !adding);
+      $("page-title").textContent = titles[view] || titles.overview;
+      document.querySelectorAll("[data-view-panel]").forEach(panel => {
+        panel.hidden = panel.dataset.viewPanel !== view;
+      });
+      document.querySelectorAll("[data-view-tab]").forEach(tab => {
+        const selectedTab = tab.dataset.viewTab === view;
+        tab.setAttribute("aria-selected", String(selectedTab));
+        tab.tabIndex = selectedTab ? 0 : -1;
+      });
     }
 
     async function request(path, data) {
@@ -453,16 +622,42 @@
 
     $("search").addEventListener("input", render);
     $("segment").addEventListener("change", render);
+    $("owner").addEventListener("change", render);
+    $("workspace-tabs").addEventListener("click", event => {
+      const tab = event.target.closest("[data-view-tab]");
+      if (tab) showView(tab.dataset.viewTab);
+    });
+    $("workspace-tabs").addEventListener("keydown", event => {
+      const tabs = [...document.querySelectorAll("[data-view-tab]")];
+      const currentIndex = tabs.indexOf(event.target.closest("[data-view-tab]"));
+      if (currentIndex < 0) return;
+      const nextIndex = event.key === "ArrowRight" ? (currentIndex + 1) % tabs.length
+        : event.key === "ArrowLeft" ? (currentIndex - 1 + tabs.length) % tabs.length
+          : event.key === "Home" ? 0
+            : event.key === "End" ? tabs.length - 1 : -1;
+      if (nextIndex < 0) return;
+      event.preventDefault();
+      showView(tabs[nextIndex].dataset.viewTab);
+      tabs[nextIndex].focus();
+    });
+    document.querySelectorAll("[data-open-view]").forEach(button => button.addEventListener("click", () => {
+      showView(button.dataset.openView);
+    }));
+    $("show-more-followups").addEventListener("click", () => {
+      showAllFollowups = !showAllFollowups;
+      renderFollowups();
+    });
     $("clear-filters").addEventListener("click", () => {
       activeStatus = "";
       activeDate = "";
       $("search").value = "";
       $("segment").value = "";
+      $("owner").value = "";
       render();
     });
     $("export").addEventListener("click", exportLeads);
     $("add-button").addEventListener("click", () => showView("add"));
-    $("back-button").addEventListener("click", () => showView("inbox"));
+    $("back-button").addEventListener("click", () => showView("leads"));
 
     $("classify").addEventListener("click", async () => {
       const result = await request("/api/signal", {
@@ -480,8 +675,9 @@
         activeDate = "";
         $("search").value = "";
         $("segment").value = "";
+        $("owner").value = "";
         render();
-        showView("inbox");
+        showView("leads");
       }
     });
 
@@ -508,16 +704,14 @@
         activeDate = "";
         $("search").value = "";
         $("segment").value = "";
+        $("owner").value = "";
         render();
-        showView("inbox");
+        showView("leads");
       }
     });
 
     const isLocalApp = location.hostname === "127.0.0.1" || location.hostname === "localhost";
     $("add-button").hidden = !isLocalApp;
-    const now = new Date();
-    $("today").dateTime = now.toISOString().slice(0, 10);
-    $("today").textContent = now.toLocaleDateString("en", { month: "long", day: "numeric" });
     render();
     if (isLocalApp) {
       fetch("/api/health").then(response => response.json()).then(health => {
