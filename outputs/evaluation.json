@@ -1,0 +1,16 @@
+{
+  "note": "Agreement with a provisional, sample-informed manual baseline, not independent ground truth or production accuracy.",
+  "n": 30,
+  "modes": [
+    "Offline rules (not AI)"
+  ],
+  "results": {
+    "segment": 30,
+    "owner": 30,
+    "status": 30
+  },
+  "mismatches": [],
+  "verbatim_evidence_checks": 30,
+  "llm_live_count": 0,
+  "llm_cache_count": 0
+}

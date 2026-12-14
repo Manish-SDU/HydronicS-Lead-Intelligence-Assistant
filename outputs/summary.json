@@ -1,0 +1,11 @@
+{
+  "signals": 30,
+  "relevant_signals": 24,
+  "unique_relevant": 23,
+  "qualified": 10,
+  "nurture": 10,
+  "review": 4,
+  "expired": 1,
+  "duplicates": 1,
+  "not_relevant": 4
+}

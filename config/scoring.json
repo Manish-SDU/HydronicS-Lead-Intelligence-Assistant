@@ -1,0 +1,8 @@
+{
+  "reference_date": "2026-12-07",
+  "fit": {"explicit": 35, "inferred": 25, "possible": 10, "none": 0},
+  "intent": {"tender": 25, "direct": 25, "approved": 18, "partner_search": 18, "planning": 10, "indirect": 5, "none": 0},
+  "urgency": {"within_14_days": 25, "within_45_days": 18, "direct": 18, "future": 8, "unknown": 0, "expired": 0},
+  "information": {"complete": 15, "identified": 10, "limited": 5, "insufficient": 0},
+  "thresholds": {"high": 75, "medium": 50}
+}

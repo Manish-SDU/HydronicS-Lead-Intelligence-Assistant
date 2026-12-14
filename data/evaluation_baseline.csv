@@ -1,0 +1,31 @@
+id,expected_segment,expected_owner,expected_status,review_note
+S-001,Commercial Building,Lena Hoffmann,Qualified,Explicit tender
+S-002,District Energy,Mads Nielsen,Nurture,Network expansion announced
+S-003,Commercial Building,James Carter,Qualified,Direct hotel enquiry
+S-004,Commercial Building,Freja Lund,Nurture,School project not network development
+S-005,District Energy,Katarzyna Nowak,Nurture,Utility digitalisation plans
+S-006,Not relevant,,Not relevant,Roof repair
+S-007,District Energy,Sophie Gruber,Qualified,Trade fair interest
+S-008,Commercial Building,Claire Martin,Qualified,Hospital tender canonical record
+S-009,Not relevant,,Not relevant,Private consumer
+S-010,Commercial Building,James Carter,Nurture,Early office renovation
+S-011,Commercial Building,Sophie Gruber,Expired,Past deadline
+S-012,District Energy,Mads Nielsen,Nurture,Indirect hiring signal
+S-013,Commercial Building,Lena Hoffmann,Nurture,University building permit
+S-014,Commercial Building,Hub lead South (fallback),Nurture,Italy not covered
+S-015,District Energy,Erik Johansson,Qualified,Direct demo request
+S-016,Commercial Building,Claire Martin,Duplicate,Corroborates S-008
+S-017,District Energy,Pieter de Vries,Review required,Cross-segment waste heat potential
+S-018,Not relevant,,Review required,Residential scope uncertain
+S-019,Commercial Building,Katarzyna Nowak,Qualified,Explicit tender
+S-020,Not relevant,,Review required,Insufficient project information
+S-021,District Energy,Pieter de Vries,Qualified,Active partner search
+S-022,Commercial Building,Freja Lund,Nurture,Danish hospital extension
+S-023,Not relevant,,Not relevant,Unheated warehouse
+S-024,District Energy,Markus Weber,Review required,Active tender but closing date missing
+S-025,Commercial Building,Freja Lund,Qualified,Direct technical enquiry
+S-026,District Energy,Pieter de Vries,Nurture,Approved network
+S-027,Commercial Building,Sophie Gruber,Qualified,Direct interest in monitoring
+S-028,Not relevant,,Not relevant,Student discussion
+S-029,Commercial Building,James Carter,Qualified,Explicit tender
+S-030,District Energy,Sophie Gruber,Nurture,Long term network plan

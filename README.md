@@ -1,0 +1,113 @@
+# HydronicS Lead Intelligence Assistant
+
+[Live interactive demo](https://manish-sdu.github.io/HydronicS-Lead-Intelligence-Assistant/) ·
+[Interview guide](docs/INTERVIEW_GUIDE.md) ·
+[Validation evidence](docs/VALIDATION.md)
+
+**Purpose:** turn scattered fictional sales signals into an explained, routed and reviewable lead card. It is a standalone Case A prototype for the Danfoss Climate Solutions / HydronicS interview process.
+
+This is an independent, unofficial demonstration using only the supplied fictional data. It does not send outreach, call Danfoss systems or claim to be an official Danfoss product.
+
+## Start here (Windows PowerShell)
+
+1. Extract the ZIP to a normal folder. Open PowerShell in that folder (the folder containing `webapp.py`). Python 3.10+ is required; 3.11 or 3.12 recommended.
+2. To see the existing results without installing anything, double-click `demo.html`. It is an interactive **offline snapshot**, not live AI.
+3. For the working local application:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe webapp.py
+```
+
+Open http://127.0.0.1:8765/ if your browser does not open automatically. Ctrl+C stops the server. Select **New signal / upload** to process the supplied workbook or upload another workbook with the same schema; use Offline rules to verify setup. Filter the inbox by segment, status or owner. Open a row for its source evidence, scoring and next action. Use Export CSV or feedback export. Feedback is an exported record, not model training.
+
+On macOS/Linux replace `py` with `python3`, and `.\.venv\Scripts\python.exe` with `.venv/bin/python`.
+
+## Mandatory before interview: run real AI
+
+The ZIP includes a provider-independent LLM adapter, but **no genuine model call has been made in the build environment**. The precomputed outputs are a rule-based baseline and must never be described as LLM results. The HTTP adapter and cache were tested against a mock server. The case requires AI, so configure and test a real model before the interview.
+
+### Option 1: local model, no API key
+
+Install Ollama from https://ollama.com/ and run:
+
+```powershell
+ollama pull qwen2.5:7b
+ollama run qwen2.5:7b
+```
+
+Exit the interactive model prompt with `/bye` (keep the Ollama service running). In the project terminal:
+
+```powershell
+$env:LLM_ENDPOINT = 'http://localhost:11434/v1'
+$env:LLM_MODEL = 'qwen2.5:7b'
+.\.venv\Scripts\python.exe webapp.py
+```
+
+A small local model is a starting point, not a validated recommendation for this task. If it fails JSON/evidence checks, select a stronger instruction model available on your hardware. Model download and inference depend on your computer. The endpoint must support OpenAI-style chat completions and JSON object response format.
+
+### Option 2: existing compatible API access
+
+Set `LLM_ENDPOINT` to the provider's OpenAI-compatible base URL, `LLM_MODEL` to an available model ID, and `LLM_API_KEY` to your own key in the shell. Never put a real key in this project. Provider availability, JSON support, costs and free quotas vary. A ChatGPT subscription does not automatically include API access. Only use fictional records; the selected external endpoint receives them.
+
+### Validate a model and create measured results
+
+In the app, select **Live LLM / cache**, tick **Bypass LLM cache**, and first classify one unseen fictional signal. Inspect the origin (`LLM live`), source quotations, reason, assigned owner and score. If it says `Offline fallback after LLM failure`, the live AI call did not succeed. Fix the endpoint/model/quota/JSON issue first. The pipeline stops making further live requests after a failure and routes remaining fallback outputs to review.
+
+Then use the CLI to produce a separate full AI results folder and evaluate it:
+
+```powershell
+.\.venv\Scripts\python.exe run.py --mode llm --force --out outputs/ai_run
+.\.venv\Scripts\python.exe evaluate.py --results outputs/ai_run/results.json --out outputs/ai_run/evaluation.json
+```
+
+Inspect mismatches and counts of `LLM live`, `LLM cache` and fallback. Don't report a mixed run as pure model performance. Check the original evidence and interpretations manually, especially S-004, S-017, S-018, S-020 and S-024. Cache stores only validated classification objects, keyed by complete signal, model, endpoint, prompt and offer hints. Scoring and routing are recomputed. Re-run in the app without bypassing cache for the interview, and process at least one new fictional signal live. Full runs are sequential and may be slow on CPU; do not make a full live batch the critical path of a ten-minute demo.
+
+The local dashboard starts with the shipped offline snapshot on each browser reload. Reprocess in LLM mode to load your cached results. To make a separate backup with genuine model outputs, preserve the shipped `outputs` first, copy your actual AI result/evaluation files into a separate project copy, run `build_demo.py`, and clearly label the model origin; edit the static method note if necessary. Screenshots of your actual AI run are also sufficient.
+
+## Optional Streamlit interface
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-streamlit.txt
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Streamlit implementation is included but could not be runtime-tested in the build environment (package unavailable). The dependency-light browser app is the recommended demo interface and was tested at the HTTP API and rendered JavaScript levels separately.
+
+## Reproduce the offline run and tests
+
+```powershell
+.\.venv\Scripts\python.exe run.py
+.\.venv\Scripts\python.exe evaluate.py
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe build_demo.py
+```
+
+`outputs/results.json` retains all 30 original records, original text and evidence. `all_signals.csv` is the audit/export view; `qualified_leads.csv` includes only qualified records. `summary.json` and `evaluation.json` contain measured offline results. `docs/dashboard.png` is a screenshot backup. The manual baseline was informed by the entire sample and is not independent ground truth. Tests include unseen synthetic signals and a mocked LLM service; they do not demonstrate multilingual model quality.
+
+## Architecture
+
+`read_workbook` → `heuristic` or `llm_assess` → strict schema and verbatim evidence checks → deterministic deadline parsing, score and routing → conservative duplicate grouping → status/next action → browser or Streamlit interface.
+
+- `src/ingestion.py`: workbook schema and immutable source fields.
+- `src/classifier.py`: offline rules and live LLM adapter; `src/schemas.py`: validation.
+- `src/business.py`: dates, scoring, routing, duplicate grouping and next actions.
+- `src/pipeline.py`: orchestration, review, exports and origin labels.
+- `config/scoring.json`: adjustable scoring weights and thresholds.
+- `config/sources.json`: public Danfoss category references verified 14 Dec 2026; no numerical claims or product selection.
+- `prompts/classification_v1.txt`: system prompt; `data/evaluation_baseline.csv`: provisional sample-based expectations.
+- `webapp.py`, `demo.html`: local app and standalone snapshot; `app.py`: Streamlit alternative.
+
+## Business decisions and limits
+
+- Use 7 December 2026 as the supplied reference date; do not use the interview date for sample priorities.
+- Commercial building scope is individual offices, hotels, hospitals, schools and labs, even if connected to district heating. Network-side waste heat (S-017) is review-required; residential-only (S-018) and vague S-020 are provisionally Not relevant plus review, not definitive rejection.
+- S-024 is relevant and high score, but missing deadline requires review. S-011 is expired, not irrelevant. S-008/S-016 merge conservatively without summing values; the raw duplicate stays auditable.
+- For known country and segment, route exactly; for uncovered country use the workbook fallback; missing country, multiple owners or uncovered segment in an otherwise covered country requires review.
+- Scoring is a heuristic policy, not a probability of conversion. Information quality can lower sparse high-value opportunities, so calibration with sales is needed. A project budget is not Danfoss revenue.
+- Evidence validation verifies literal substrings, not whether the model's reasoning actually follows. The LLM can still misinterpret data. No automated outreach, real enrichment of fictional firms, real CRM integration, scraping, fine-tuning, or claims of production readiness.
+- Deadline parser covers the sample's explicit English/German formats plus ISO; other languages/formats require expansion. Offline multilingual patterns are deliberately narrow. Duplicate detection is sample-sized, conservative pair matching; false merges/splits remain possible. No authentication or database; local loopback use only. Never expose the local prototype to the public internet.
+- Scoring weights can be edited in config; the dashboard bar labels show the original 35/25/25/15 demonstration policy, so adjust its display if changing weight maxima.
+
+See `docs/INTERVIEW_GUIDE.md` for the ten-minute sequence and suggested answers, and `docs/VALIDATION.md` for testing evidence and what remains.
