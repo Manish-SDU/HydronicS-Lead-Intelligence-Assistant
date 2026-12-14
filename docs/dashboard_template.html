@@ -376,9 +376,13 @@
           <h2>${escapeHtml(pick ? pick.organisation || pick.id : "All caught up")}</h2>
           <p>${escapeHtml(hint)}</p>
           ${pick?.status === "Qualified" && pick.solution_area ? `<p class="solution">${escapeHtml(pick.solution_area.split(";")[0])}</p>` : ""}
+          <div class="task-actions">
           ${plan ? `<button class="button primary" type="button" id="review-next">Review plan</button>`
             : pick ? `<button class="button primary" type="button" data-followup-id="${escapeHtml(pick.id)}">View task</button>` : ""}
+          <button class="button" type="button" id="open-learning">Learning · ${examples}</button>
+          </div>
         </div>`;
+      $("open-learning").onclick = openLearning;
       if (plan) $("review-next").onclick = () => openAssistant(pick);
       const known = records.filter(row => row.status === "Qualified" && row.value_eur != null);
       $("budget-summary").textContent = known.length
@@ -1099,7 +1103,8 @@
       const score = personal ? preference(features(activePlan.row)) : 0;
       const label = !examples ? "Learning from your reviews" : score > 0.001 ? "Preference boost"
         : score < -0.001 ? "Lower preference" : "Standard priority";
-      panel.innerHTML = `<details class="disclosure"><summary>${label} · ${examples} ${examples === 1 ? "example" : "examples"}</summary>
+      const expanded = panel.querySelector("details")?.open ?? (location.hash === "#danffy-learning");
+      panel.innerHTML = `<details class="disclosure" ${expanded ? "open" : ""}><summary>${label} · ${examples} ${examples === 1 ? "example" : "examples"}</summary>
         <small>Approvals and rejections teach Danffy how to order drafts and follow-ups by market, intent and source. Deadlines and checks stay first.</small>
         ${personal ? features(activePlan.row).map(key => {
           const weight = preferences.get(key) || 0;
@@ -1107,8 +1112,8 @@
           return `<span class="preference-factor">${escapeHtml(key.startsWith("intent:") ? intentLabels[value] || value : value)}
             <b>${weight > 0.001 ? "Higher" : weight < -0.001 ? "Lower" : "Neutral"}</b></span>`;
         }).join("") : ""}</details>
-        ${showingActivity ? `<button class="button" id="reset-decisions" type="button">Reset decisions</button>` : ""}`;
-      if (showingActivity) $("reset-decisions").onclick = () => {
+        ${showingActivity || location.hash === "#danffy-learning" ? `<button class="button" id="reset-decisions" type="button">Reset decisions</button>` : ""}`;
+      if ($("reset-decisions")) $("reset-decisions").onclick = () => {
         panel.innerHTML = `<p>Clear all decisions, edits, tasks, links and learned preferences for this dataset? This cannot be undone.</p>
           <div class="plan-buttons"><button class="button" id="cancel-reset">Cancel</button>
           <button class="button primary" id="confirm-reset">Reset all</button></div>`;
@@ -1234,6 +1239,18 @@
       drawAssistant();
       $("assistant").showModal();
     }
+    function openLearning() {
+      if (location.hash !== "#danffy-learning") history.replaceState(null, "", "#danffy-learning");
+      const next = plans().find(plan => plan.rank >= 2 && !decisions.has(plan.row.id));
+      openAssistant(next?.row, !next);
+      $("learning").querySelector("details").open = true;
+    }
+    $("assistant").onclose = () => {
+      if (location.hash === "#danffy-learning") history.replaceState(null, "", location.pathname + location.search);
+    };
+    window.addEventListener("hashchange", () => {
+      if (location.hash === "#danffy-learning") openLearning();
+    });
     $("danffy-launch").onclick = () => openAssistant();
     $("assistant-close").onclick = () => $("assistant").close();
     $("assistant").onkeydown = event => {
@@ -1507,6 +1524,7 @@
     $("add-button").hidden = !isLocalApp;
     restoreDecisions();
     applyDecisions();
+    if (location.hash === "#danffy-learning") openLearning();
     if (isLocalApp) {
       fetch("/api/health").then(response => response.json()).then(health => {
         if (!health.live) return;
