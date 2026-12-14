@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=4">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=5">
 </head>
 <body>
   <div class="app-shell">
@@ -21,6 +21,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             Add signal
           </button>
+          <button id="print-report" class="button" type="button">Print report</button>
           <button id="export" class="button export-button" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v4h14v-4"/></svg>
             Export
@@ -31,7 +32,7 @@
 
     <main id="app-main">
       <div class="page-heading">
-      <h1 id="page-title">Sales overview</h1>
+      <div><span class="kicker">HydronicS · Sales enablement</span><h1 id="page-title">Sales overview</h1></div>
       <nav id="workspace-tabs" class="workspace-tabs" role="tablist" aria-label="Sales workspace">
         <button id="tab-overview" class="workspace-tab" type="button" role="tab" data-view-tab="overview" aria-controls="panel-overview" aria-selected="true">Overview</button>
         <button id="tab-leads" class="workspace-tab" type="button" role="tab" data-view-tab="leads" aria-controls="panel-leads" aria-selected="false" tabindex="-1">Leads</button>
@@ -44,6 +45,11 @@
           <section id="metrics" class="metrics" aria-label="Lead counts"></section>
 
           <section class="analytics" aria-label="Lead analytics">
+            <article class="chart-panel spotlight" id="spotlight" aria-label="Danffy's recommendation"></article>
+            <article class="chart-panel">
+              <div class="chart-heading"><div><h2>Buying intent</h2><p id="budget-summary"></p></div></div>
+              <div id="intent-chart"></div>
+            </article>
             <article class="chart-panel activity-panel">
               <div class="chart-heading">
                 <div><h2>Lead activity</h2><p id="activity-total"></p></div>
@@ -57,16 +63,24 @@
               <div id="pipeline-chart" class="pipeline-chart"></div>
             </article>
             <article class="chart-panel segment-panel">
-              <div class="chart-heading"><div><h2>Segment performance</h2><p>Qualified share</p></div></div>
+              <div class="chart-heading">
+                <div><h2>Hydronics markets</h2><p id="segment-caption"></p></div>
+                <select id="segment-mode" aria-label="Market comparison"><option value="share">Lead share</option><option value="budget">Budgets</option></select>
+              </div>
               <div id="segment-chart" class="segment-chart"></div>
             </article>
             <article class="chart-panel">
               <div class="chart-heading"><div><h2>Qualified deadlines</h2><p>Project budgets</p></div>
-                <button class="button" type="button" data-open-view="followups">Follow-ups →</button>
+                <button class="button" type="button" id="preview-due">Preview all</button>
               </div>
               <div id="deadlines"></div>
             </article>
           </section>
+          <div class="selection" id="selection" hidden>
+            <span id="selection-label" role="status"></span>
+            <button class="button" type="button" id="reset-report">Reset</button>
+            <button class="button primary" type="button" id="preview-selection"></button>
+          </div>
         </section>
 
         <section id="panel-leads" class="view-panel" role="tabpanel" data-view-panel="leads" aria-labelledby="tab-leads" tabindex="0" hidden>
@@ -92,6 +106,11 @@
                 </div>
               </div>
               <div id="lead-list" class="lead-list" role="listbox" aria-label="Sales leads"></div>
+              <div id="pager" hidden>
+                <button class="button" type="button" id="previous-page">Previous</button>
+                <span id="page-number"></span>
+                <button class="button" type="button" id="next-page">Next</button>
+              </div>
             </div>
             <article id="detail" class="panel detail" tabindex="-1" aria-live="polite" aria-label="Selected lead"></article>
           </section>
@@ -151,12 +170,23 @@
     </main>
   </div>
 
+  <dialog id="preview" aria-label="Lead preview">
+    <div class="preview-tools">
+      <button type="button" class="button" id="previous-lead" aria-label="Previous lead">←</button>
+      <span id="preview-index"></span>
+      <button type="button" class="button" id="next-lead" aria-label="Next lead">→</button>
+      <button type="button" class="button" id="close-preview" autofocus>Close ×</button>
+    </div>
+    <article id="preview-detail" aria-live="polite"></article>
+  </dialog>
   <script type="application/json" id="snapshot">{"rows": [{"id": "S-001", "received": "2026-11-02", "source": "Tender portal", "country": "Germany", "city": "Munich", "organisation": "Bergstadt Immobilien GmbH", "text": "Ausschreibung: Erneuerung der Heizungs- und Kühlungsregelung in einem 12-stöckigen Bürogebäude (24.000 m²). Hydraulischer Abgleich gefordert. Angebotsfrist 15.01.2027.", "value_eur": 1200000.0, "contact_role": "Technical project manager", "segment": "Commercial Building", "reason": "The signal concerns an individual commercial building. A relevant technical need is explicit.", "fit": "explicit", "intent": "tender", "review": false, "evidence": ["Ausschreibung: Erneuerung der Heizungs- und Kühlungsregelung in einem 12-stöckigen Bürogebäude (24.000 m²). Hydraulischer Abgleich gefordert. Angebotsfrist 15.01.2027."], "origin": "Offline rules (not AI)", "error": "", "score": 93, "priority": "High", "points": {"fit": 35, "intent": 25, "urgency": 18, "information": 15}, "urgency_basis": "within_45_days", "quality_basis": "complete", "deadline": "2027-01-15", "days_remaining": 39, "deadline_unclear": false, "status": "Qualified", "owner": "Lena Hoffmann", "owner_email": "lena.hoffmann@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-001", "supporting_ids": ["S-001"], "supporting_evidence": [{"id": "S-001", "quotes": ["Ausschreibung: Erneuerung der Heizungs- und Kühlungsregelung in einem 12-stöckigen Bürogebäude (24.000 m²). Hydraulischer Abgleich gefordert. Angebotsfrist 15.01.2027."], "source": "Tender portal"}], "reference_date": "2026-12-07", "next_action": "Obtain the tender reference and specifications, confirm the deadline and follow the official procurement procedure.", "solution_area": "Explore hydronic balancing and HVAC controls; confirm application and specifications.", "solution_sources": [{"title": "Hydronic balancing and control", "url": "https://www.danfoss.com/en-gb/industries/buildings-commercial/dhs/hydronic-balancing-and-control/", "scope": "Balancing and control valves for HVAC heating and cooling."}, {"title": "Digital Hydronics in HVAC systems", "url": "https://www.danfoss.com/en/industries/buildings-commercial/dhs/smart-hvac/digital-hydronics-in-hvac-systems/", "scope": "Digital actuators, remote access and hydronic data collection."}], "priority_reason": "High heuristic priority (93/100): solution fit 35, intent 25, urgency 18 (within 45 days), information 15. Status: Qualified.", "outreach_allowed": true}, {"id": "S-002", "received": "2026-11-03", "source": "News article", "country": "Denmark", "city": "Aarhus", "organisation": "Østjysk Fjernvarme A.m.b.a.", "text": "Utility announces a DKK 180m expansion of its district heating network to 2,400 new households in 2027–2028, including new building substations.", "value_eur": 24000000.0, "contact_role": "Head of network planning", "segment": "District Energy", "reason": "The signal concerns a district energy network or substations. A relevant technical need is explicit.", "fit": "explicit", "intent": "planning", "review": false, "evidence": ["Utility announces a DKK 180m expansion of its district heating network to 2,400 new households in 2027–2028, including new building substations."], "origin": "Offline rules (not AI)", "error": "", "score": 68, "priority": "Medium", "points": {"fit": 35, "intent": 10, "urgency": 8, "information": 15}, "urgency_basis": "future", "quality_basis": "complete", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Nurture", "owner": "Mads Nielsen", "owner_email": "mads.nielsen@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-002", "supporting_ids": ["S-002"], "supporting_evidence": [{"id": "S-002", "quotes": ["Utility announces a DKK 180m expansion of its district heating network to 2,400 new households in 2027–2028, including new building substations."], "source": "News article"}], "reference_date": "2026-12-07", "next_action": "Verify the project stage and relevant decision-maker; monitor the procurement milestone and qualify the technical scope.", "solution_area": "Explore network components, substations or optimisation software; confirm the actual scope before selection.", "solution_sources": [{"title": "District heating and heat networks", "url": "https://www.danfoss.com/en/industries/district-energy/dhs/district-heating/", "scope": "Network controls, software, components and substations."}, {"title": "District heating substations", "url": "https://www.danfoss.com/en/products/dhs/substations-and-skid-solutions/district-energy-substations/district-heating-substations/", "scope": "Substations for connecting buildings and district energy networks."}, {"title": "Leanheat Network", "url": "https://www.danfoss.com/en/products/dhs/software-solutions/products/danfoss-leanheat-software-suite-services/leanheat-network/", "scope": "Network modelling and supply temperature and pressure optimisation."}, {"title": "Waste heat recovery", "url": "https://www.danfoss.com/en/about-danfoss/our-businesses/climate-solutions/waste-heat/", "scope": "Waste heat reuse in district energy; investigate feasibility."}], "priority_reason": "Medium heuristic priority (68/100): solution fit 35, intent 10, urgency 8 (future), information 15. Status: Nurture.", "outreach_allowed": false}, {"id": "S-003", "received": "2026-11-04", "source": "Website form", "country": "United Kingdom", "city": "Leeds", "organisation": "Harbourline Hotels Ltd", "text": "Contact form: 'Our 180-room hotel has comfort complaints and high energy bills. Looking for advice on balancing and controls before summer.'", "value_eur": null, "contact_role": "Facility manager", "segment": "Commercial Building", "reason": "The signal concerns an individual commercial building. A relevant technical need is explicit.", "fit": "explicit", "intent": "direct", "review": false, "evidence": ["Contact form: 'Our 180-room hotel has comfort complaints and high energy bills. Looking for advice on balancing and controls before summer.'"], "origin": "Offline rules (not AI)", "error": "", "score": 93, "priority": "High", "points": {"fit": 35, "intent": 25, "urgency": 18, "information": 15}, "urgency_basis": "direct", "quality_basis": "complete", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Qualified", "owner": "James Carter", "owner_email": "james.carter@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-003", "supporting_ids": ["S-003"], "supporting_evidence": [{"id": "S-003", "quotes": ["Contact form: 'Our 180-room hotel has comfort complaints and high energy bills. Looking for advice on balancing and controls before summer.'"], "source": "Website form"}], "reference_date": "2026-12-07", "next_action": "Respond to the enquiry, confirm technical requirements and agree on a technical discussion or demo.", "solution_area": "Explore hydronic balancing and HVAC controls; confirm application and specifications.", "solution_sources": [{"title": "Hydronic balancing and control", "url": "https://www.danfoss.com/en-gb/industries/buildings-commercial/dhs/hydronic-balancing-and-control/", "scope": "Balancing and control valves for HVAC heating and cooling."}, {"title": "Digital Hydronics in HVAC systems", "url": "https://www.danfoss.com/en/industries/buildings-commercial/dhs/smart-hvac/digital-hydronics-in-hvac-systems/", "scope": "Digital actuators, remote access and hydronic data collection."}], "priority_reason": "High heuristic priority (93/100): solution fit 35, intent 25, urgency 18 (direct), information 15. Status: Qualified.", "outreach_allowed": true}, {"id": "S-004", "received": "2026-11-05", "source": "Building permit", "country": "Sweden", "city": "Malmö", "organisation": "Kvarnby Fastigheter AB", "text": "Permit granted for a new 9,000 m² school building with connection to the municipal district heating network. Construction start Q2 2027.", "value_eur": 6500000.0, "contact_role": "", "segment": "Commercial Building", "reason": "The signal concerns an individual commercial building. Solution fit is inferred from project scope and needs confirmation.", "fit": "inferred", "intent": "approved", "review": false, "evidence": ["Permit granted for a new 9,000 m² school building with connection to the municipal district heating network. Construction start Q2 2027."], "origin": "Offline rules (not AI)", "error": "", "score": 61, "priority": "Medium", "points": {"fit": 25, "intent": 18, "urgency": 8, "information": 10}, "urgency_basis": "future", "quality_basis": "identified", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Nurture", "owner": "Freja Lund", "owner_email": "freja.lund@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-004", "supporting_ids": ["S-004"], "supporting_evidence": [{"id": "S-004", "quotes": ["Permit granted for a new 9,000 m² school building with connection to the municipal district heating network. Construction start Q2 2027."], "source": "Building permit"}], "reference_date": "2026-12-07", "next_action": "Verify the project stage and relevant decision-maker; monitor the procurement milestone and qualify the technical scope.", "solution_area": "Explore hydronic balancing and HVAC controls; confirm application and specifications.", "solution_sources": [{"title": "Hydronic balancing and control", "url": "https://www.danfoss.com/en-gb/industries/buildings-commercial/dhs/hydronic-balancing-and-control/", "scope": "Balancing and control valves for HVAC heating and cooling."}, {"title": "Digital Hydronics in HVAC systems", "url": "https://www.danfoss.com/en/industries/buildings-commercial/dhs/smart-hvac/digital-hydronics-in-hvac-systems/", "scope": "Digital actuators, remote access and hydronic data collection."}], "priority_reason": "Medium heuristic priority (61/100): solution fit 25, intent 18, urgency 8 (future), information 10. Status: Nurture.", "outreach_allowed": false}, {"id": "S-005", "received": "2026-11-05", "source": "LinkedIn post", "country": "Poland", "city": "Wrocław", "organisation": "Odra Ciepło Sp. z o.o.", "text": "Utility CEO posts about plans to digitalise 300 substations and reduce return temperatures in 2027.", "value_eur": null, "contact_role": "CEO", "segment": "District Energy", "reason": "The signal concerns a district energy network or substations. A relevant technical need is explicit.", "fit": "explicit", "intent": "planning", "review": false, "evidence": ["Utility CEO posts about plans to digitalise 300 substations and reduce return temperatures in 2027."], "origin": "Offline rules (not AI)", "error": "", "score": 68, "priority": "Medium", "points": {"fit": 35, "intent": 10, "urgency": 8, "information": 15}, "urgency_basis": "future", "quality_basis": "complete", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Nurture", "owner": "Katarzyna Nowak", "owner_email": "katarzyna.nowak@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-005", "supporting_ids": ["S-005"], "supporting_evidence": [{"id": "S-005", "quotes": ["Utility CEO posts about plans to digitalise 300 substations and reduce return temperatures in 2027."], "source": "LinkedIn post"}], "reference_date": "2026-12-07", "next_action": "Verify the project stage and relevant decision-maker; monitor the procurement milestone and qualify the technical scope.", "solution_area": "Explore network components, substations or optimisation software; confirm the actual scope before selection.", "solution_sources": [{"title": "District heating and heat networks", "url": "https://www.danfoss.com/en/industries/district-energy/dhs/district-heating/", "scope": "Network controls, software, components and substations."}, {"title": "District heating substations", "url": "https://www.danfoss.com/en/products/dhs/substations-and-skid-solutions/district-energy-substations/district-heating-substations/", "scope": "Substations for connecting buildings and district energy networks."}, {"title": "Leanheat Network", "url": "https://www.danfoss.com/en/products/dhs/software-solutions/products/danfoss-leanheat-software-suite-services/leanheat-network/", "scope": "Network modelling and supply temperature and pressure optimisation."}, {"title": "Waste heat recovery", "url": "https://www.danfoss.com/en/about-danfoss/our-businesses/climate-solutions/waste-heat/", "scope": "Waste heat reuse in district energy; investigate feasibility."}], "priority_reason": "Medium heuristic priority (68/100): solution fit 35, intent 10, urgency 8 (future), information 15. Status: Nurture.", "outreach_allowed": false}, {"id": "S-006", "received": "2026-11-06", "source": "News article", "country": "Spain", "city": "Valencia", "organisation": "AutoCentro Levante SL", "text": "Car dealership opens new showroom; roof repaired after storm damage.", "value_eur": null, "contact_role": "", "segment": "Not relevant", "reason": "The signal describes an unrelated, unheated, academic or private-consumer matter, not an in-scope opportunity.", "fit": "none", "intent": "none", "review": false, "evidence": ["Car dealership opens new showroom; roof repaired after storm damage."], "origin": "Offline rules (not AI)", "error": "", "score": null, "priority": "Not scored", "points": {"fit": 0, "intent": 0, "urgency": 0, "information": 10}, "urgency_basis": "unknown", "quality_basis": "identified", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Not relevant", "owner": "", "owner_email": "", "routing_reason": "No segment assignment", "canonical_id": "S-006", "supporting_ids": ["S-006"], "supporting_evidence": [{"id": "S-006", "quotes": ["Car dealership opens new showroom; roof repaired after storm damage."], "source": "News article"}], "reference_date": "2026-12-07", "next_action": "Exclude from HydronicS sales; consider other channels only if appropriate.", "solution_area": "No solution recommendation until scope is confirmed.", "solution_sources": [], "priority_reason": "Not scored because relevance is not established.", "outreach_allowed": false}, {"id": "S-007", "received": "2026-11-07", "source": "Trade fair contact", "country": "Austria", "city": "Graz", "organisation": "Murtal Wärme GmbH", "text": "Gespräch auf der Messe: Interesse an Fernwärme-Übergabestationen und Fernüberwachung für ein Neubaugebiet mit ca. 60 Mehrfamilienhäusern.", "value_eur": 3000000.0, "contact_role": "Technical director", "segment": "District Energy", "reason": "The signal concerns a district energy network or substations. A relevant technical need is explicit.", "fit": "explicit", "intent": "direct", "review": false, "evidence": ["Gespräch auf der Messe: Interesse an Fernwärme-Übergabestationen und Fernüberwachung für ein Neubaugebiet mit ca. 60 Mehrfamilienhäusern."], "origin": "Offline rules (not AI)", "error": "", "score": 93, "priority": "High", "points": {"fit": 35, "intent": 25, "urgency": 18, "information": 15}, "urgency_basis": "direct", "quality_basis": "complete", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Qualified", "owner": "Sophie Gruber", "owner_email": "sophie.gruber@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-007", "supporting_ids": ["S-007"], "supporting_evidence": [{"id": "S-007", "quotes": ["Gespräch auf der Messe: Interesse an Fernwärme-Übergabestationen und Fernüberwachung für ein Neubaugebiet mit ca. 60 Mehrfamilienhäusern."], "source": "Trade fair contact"}], "reference_date": "2026-12-07", "next_action": "Respond to the enquiry, confirm technical requirements and agree on a technical discussion or demo.", "solution_area": "Explore network components, substations or optimisation software; confirm the actual scope before selection.", "solution_sources": [{"title": "District heating and heat networks", "url": "https://www.danfoss.com/en/industries/district-energy/dhs/district-heating/", "scope": "Network controls, software, components and substations."}, {"title": "District heating substations", "url": "https://www.danfoss.com/en/products/dhs/substations-and-skid-solutions/district-energy-substations/district-heating-substations/", "scope": "Substations for connecting buildings and district energy networks."}, {"title": "Leanheat Network", "url": "https://www.danfoss.com/en/products/dhs/software-solutions/products/danfoss-leanheat-software-suite-services/leanheat-network/", "scope": "Network modelling and supply temperature and pressure optimisation."}, {"title": "Waste heat recovery", "url": "https://www.danfoss.com/en/about-danfoss/our-businesses/climate-solutions/waste-heat/", "scope": "Waste heat reuse in district energy; investigate feasibility."}], "priority_reason": "High heuristic priority (93/100): solution fit 35, intent 25, urgency 18 (direct), information 15. Status: Qualified.", "outreach_allowed": true}, {"id": "S-008", "received": "2026-11-08", "source": "Tender portal", "country": "France", "city": "Lyon", "organisation": "Hospices Rhône-Sud", "text": "Tender: retrofit of HVAC hydronics in a 400-bed hospital, including pressure-independent control valves. Deadline 20 Dec 2026.", "value_eur": 2800000.0, "contact_role": "Procurement officer", "segment": "Commercial Building", "reason": "The signal concerns an individual commercial building. A relevant technical need is explicit.", "fit": "explicit", "intent": "tender", "review": false, "evidence": ["Tender: retrofit of HVAC hydronics in a 400-bed hospital, including pressure-independent control valves. Deadline 20 Dec 2026."], "origin": "Offline rules (not AI)", "error": "", "score": 100, "priority": "High", "points": {"fit": 35, "intent": 25, "urgency": 25, "information": 15}, "urgency_basis": "within_14_days", "quality_basis": "complete", "deadline": "2026-12-20", "days_remaining": 13, "deadline_unclear": false, "status": "Qualified", "owner": "Claire Martin", "owner_email": "claire.martin@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-008", "supporting_ids": ["S-008", "S-016"], "supporting_evidence": [{"id": "S-008", "quotes": ["Tender: retrofit of HVAC hydronics in a 400-bed hospital, including pressure-independent control valves. Deadline 20 Dec 2026."], "source": "Tender portal"}, {"id": "S-016", "quotes": ["Hospital group confirms a EUR 2.8m budget for the HVAC renovation of its Lyon site; tender open until December."], "source": "News article"}], "reference_date": "2026-12-07", "next_action": "Obtain the tender reference and specifications, confirm the deadline and follow the official procurement procedure.", "solution_area": "Explore hydronic balancing and HVAC controls; confirm application and specifications.", "solution_sources": [{"title": "Hydronic balancing and control", "url": "https://www.danfoss.com/en-gb/industries/buildings-commercial/dhs/hydronic-balancing-and-control/", "scope": "Balancing and control valves for HVAC heating and cooling."}, {"title": "Digital Hydronics in HVAC systems", "url": "https://www.danfoss.com/en/industries/buildings-commercial/dhs/smart-hvac/digital-hydronics-in-hvac-systems/", "scope": "Digital actuators, remote access and hydronic data collection."}], "priority_reason": "High heuristic priority (100/100): solution fit 35, intent 25, urgency 25 (within 14 days), information 15. Status: Qualified.", "outreach_allowed": true}, {"id": "S-009", "received": "2026-11-09", "source": "Website form", "country": "Germany", "city": "Hamburg", "organisation": "", "text": "Hello, the radiator thermostat in my flat is broken. Where can I buy a new one?", "value_eur": null, "contact_role": "Private person", "segment": "Not relevant", "reason": "The signal describes an unrelated, unheated, academic or private-consumer matter, not an in-scope opportunity.", "fit": "none", "intent": "none", "review": false, "evidence": ["Hello, the radiator thermostat in my flat is broken. Where can I buy a new one?"], "origin": "Offline rules (not AI)", "error": "", "score": null, "priority": "Not scored", "points": {"fit": 0, "intent": 0, "urgency": 0, "information": 5}, "urgency_basis": "unknown", "quality_basis": "limited", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Not relevant", "owner": "", "owner_email": "", "routing_reason": "No segment assignment", "canonical_id": "S-009", "supporting_ids": ["S-009"], "supporting_evidence": [{"id": "S-009", "quotes": ["Hello, the radiator thermostat in my flat is broken. Where can I buy a new one?"], "source": "Website form"}], "reference_date": "2026-12-07", "next_action": "Exclude from HydronicS sales; consider other channels only if appropriate.", "solution_area": "No solution recommendation until scope is confirmed.", "solution_sources": [], "priority_reason": "Not scored because relevance is not established.", "outreach_allowed": false}, {"id": "S-010", "received": "2026-11-10", "source": "News article", "country": "Netherlands", "city": "Utrecht", "organisation": "Domstad Vastgoed BV", "text": "Investor acquires a 1970s office tower and plans a deep renovation to energy label A by 2028.", "value_eur": 15000000.0, "contact_role": "", "segment": "Commercial Building", "reason": "The signal concerns an individual commercial building. Solution fit is inferred from project scope and needs confirmation.", "fit": "inferred", "intent": "planning", "review": false, "evidence": ["Investor acquires a 1970s office tower and plans a deep renovation to energy label A by 2028."], "origin": "Offline rules (not AI)", "error": "", "score": 53, "priority": "Medium", "points": {"fit": 25, "intent": 10, "urgency": 8, "information": 10}, "urgency_basis": "future", "quality_basis": "identified", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Nurture", "owner": "James Carter", "owner_email": "james.carter@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-010", "supporting_ids": ["S-010"], "supporting_evidence": [{"id": "S-010", "quotes": ["Investor acquires a 1970s office tower and plans a deep renovation to energy label A by 2028."], "source": "News article"}], "reference_date": "2026-12-07", "next_action": "Verify the project stage and relevant decision-maker; monitor the procurement milestone and qualify the technical scope.", "solution_area": "Explore hydronic balancing and HVAC controls; confirm application and specifications.", "solution_sources": [{"title": "Hydronic balancing and control", "url": "https://www.danfoss.com/en-gb/industries/buildings-commercial/dhs/hydronic-balancing-and-control/", "scope": "Balancing and control valves for HVAC heating and cooling."}, {"title": "Digital Hydronics in HVAC systems", "url": "https://www.danfoss.com/en/industries/buildings-commercial/dhs/smart-hvac/digital-hydronics-in-hvac-systems/", "scope": "Digital actuators, remote access and hydronic data collection."}], "priority_reason": "Medium heuristic priority (53/100): solution fit 25, intent 10, urgency 8 (future), information 10. Status: Nurture.", "outreach_allowed": false}, {"id": "S-011", "received": "2026-11-11", "source": "Tender portal", "country": "Switzerland", "city": "Basel", "organisation": "Rheinknie Immobilien AG", "text": "Ausschreibung: Sanierung Gebäudeautomation und Regelventile in einem Verwaltungsgebäude, 8.500 m². Frist 30.11.2026.", "value_eur": 650000.0, "contact_role": "Bauherrenvertreter", "segment": "Commercial Building", "reason": "The signal concerns an individual commercial building. A relevant technical need is explicit.", "fit": "explicit", "intent": "tender", "review": false, "evidence": ["Ausschreibung: Sanierung Gebäudeautomation und Regelventile in einem Verwaltungsgebäude, 8.500 m². Frist 30.11.2026."], "origin": "Offline rules (not AI)", "error": "", "score": 75, "priority": "High", "points": {"fit": 35, "intent": 25, "urgency": 0, "information": 15}, "urgency_basis": "expired", "quality_basis": "complete", "deadline": "2026-11-30", "days_remaining": -7, "deadline_unclear": false, "status": "Expired", "owner": "Sophie Gruber", "owner_email": "sophie.gruber@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-011", "supporting_ids": ["S-011"], "supporting_evidence": [{"id": "S-011", "quotes": ["Ausschreibung: Sanierung Gebäudeautomation und Regelventile in einem Verwaltungsgebäude, 8.500 m². Frist 30.11.2026."], "source": "Tender portal"}], "reference_date": "2026-12-07", "next_action": "Archive the tender; check approved procurement channels for reopening before any outreach.", "solution_area": "Explore hydronic balancing and HVAC controls; confirm application and specifications.", "solution_sources": [{"title": "Hydronic balancing and control", "url": "https://www.danfoss.com/en-gb/industries/buildings-commercial/dhs/hydronic-balancing-and-control/", "scope": "Balancing and control valves for HVAC heating and cooling."}, {"title": "Digital Hydronics in HVAC systems", "url": "https://www.danfoss.com/en/industries/buildings-commercial/dhs/smart-hvac/digital-hydronics-in-hvac-systems/", "scope": "Digital actuators, remote access and hydronic data collection."}], "priority_reason": "High heuristic priority (75/100): solution fit 35, intent 25, urgency 0 (expired), information 15. Status: Expired.", "outreach_allowed": false}, {"id": "S-012", "received": "2026-11-12", "source": "LinkedIn post", "country": "Denmark", "city": "Odense", "organisation": "Fynsk Energi Service", "text": "Hiring 3 engineers for a new heat pump-based district heating plant; tender for network components expected in spring.", "value_eur": null, "contact_role": "HR partner", "segment": "District Energy", "reason": "The signal concerns a district energy network or substations. Solution fit is inferred from project scope and needs confirmation.", "fit": "inferred", "intent": "indirect", "review": false, "evidence": ["Hiring 3 engineers for a new heat pump-based district heating plant; tender for network components expected in spring."], "origin": "Offline rules (not AI)", "error": "", "score": 53, "priority": "Medium", "points": {"fit": 25, "intent": 5, "urgency": 8, "information": 15}, "urgency_basis": "future", "quality_basis": "complete", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Nurture", "owner": "Mads Nielsen", "owner_email": "mads.nielsen@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-012", "supporting_ids": ["S-012"], "supporting_evidence": [{"id": "S-012", "quotes": ["Hiring 3 engineers for a new heat pump-based district heating plant; tender for network components expected in spring."], "source": "LinkedIn post"}], "reference_date": "2026-12-07", "next_action": "Verify the project stage and relevant decision-maker; monitor the procurement milestone and qualify the technical scope.", "solution_area": "Explore network components, substations or optimisation software; confirm the actual scope before selection.", "solution_sources": [{"title": "District heating and heat networks", "url": "https://www.danfoss.com/en/industries/district-energy/dhs/district-heating/", "scope": "Network controls, software, components and substations."}, {"title": "District heating substations", "url": "https://www.danfoss.com/en/products/dhs/substations-and-skid-solutions/district-energy-substations/district-heating-substations/", "scope": "Substations for connecting buildings and district energy networks."}, {"title": "Leanheat Network", "url": "https://www.danfoss.com/en/products/dhs/software-solutions/products/danfoss-leanheat-software-suite-services/leanheat-network/", "scope": "Network modelling and supply temperature and pressure optimisation."}, {"title": "Waste heat recovery", "url": "https://www.danfoss.com/en/about-danfoss/our-businesses/climate-solutions/waste-heat/", "scope": "Waste heat reuse in district energy; investigate feasibility."}], "priority_reason": "Medium heuristic priority (53/100): solution fit 25, intent 5, urgency 8 (future), information 15. Status: Nurture.", "outreach_allowed": false}, {"id": "S-013", "received": "2026-11-12", "source": "Building permit", "country": "Germany", "city": "Leipzig", "organisation": "Sachsen Campus Projekt GmbH", "text": "Baugenehmigung für einen Universitätsneubau (Labore und Hörsäle), 18.000 m², Anschluss an Fernwärme, Baubeginn 2027.", "value_eur": 40000000.0, "contact_role": "", "segment": "Commercial Building", "reason": "The signal concerns an individual commercial building. Solution fit is inferred from project scope and needs confirmation.", "fit": "inferred", "intent": "approved", "review": false, "evidence": ["Baugenehmigung für einen Universitätsneubau (Labore und Hörsäle), 18.000 m², Anschluss an Fernwärme, Baubeginn 2027."], "origin": "Offline rules (not AI)", "error": "", "score": 61, "priority": "Medium", "points": {"fit": 25, "intent": 18, "urgency": 8, "information": 10}, "urgency_basis": "future", "quality_basis": "identified", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Nurture", "owner": "Lena Hoffmann", "owner_email": "lena.hoffmann@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-013", "supporting_ids": ["S-013"], "supporting_evidence": [{"id": "S-013", "quotes": ["Baugenehmigung für einen Universitätsneubau (Labore und Hörsäle), 18.000 m², Anschluss an Fernwärme, Baubeginn 2027."], "source": "Building permit"}], "reference_date": "2026-12-07", "next_action": "Verify the project stage and relevant decision-maker; monitor the procurement milestone and qualify the technical scope.", "solution_area": "Explore hydronic balancing and HVAC controls; confirm application and specifications.", "solution_sources": [{"title": "Hydronic balancing and control", "url": "https://www.danfoss.com/en-gb/industries/buildings-commercial/dhs/hydronic-balancing-and-control/", "scope": "Balancing and control valves for HVAC heating and cooling."}, {"title": "Digital Hydronics in HVAC systems", "url": "https://www.danfoss.com/en/industries/buildings-commercial/dhs/smart-hvac/digital-hydronics-in-hvac-systems/", "scope": "Digital actuators, remote access and hydronic data collection."}], "priority_reason": "Medium heuristic priority (61/100): solution fit 25, intent 18, urgency 8 (future), information 10. Status: Nurture.", "outreach_allowed": false}, {"id": "S-014", "received": "2026-11-13", "source": "News article", "country": "Italy", "city": "Milan", "organisation": "Navigli Uffici SpA", "text": "Developer launches a 30,000 m² office campus targeting LEED Platinum; MEP contractor to be selected in Q1 2027.", "value_eur": 60000000.0, "contact_role": "", "segment": "Commercial Building", "reason": "The signal concerns an individual commercial building. Solution fit is inferred from project scope and needs confirmation.", "fit": "inferred", "intent": "planning", "review": false, "evidence": ["Developer launches a 30,000 m² office campus targeting LEED Platinum; MEP contractor to be selected in Q1 2027."], "origin": "Offline rules (not AI)", "error": "", "score": 53, "priority": "Medium", "points": {"fit": 25, "intent": 10, "urgency": 8, "information": 10}, "urgency_basis": "future", "quality_basis": "identified", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Nurture", "owner": "Hub lead South (fallback)", "owner_email": "hub.south@example.com", "routing_reason": "Uncovered country; directory fallback", "canonical_id": "S-014", "supporting_ids": ["S-014"], "supporting_evidence": [{"id": "S-014", "quotes": ["Developer launches a 30,000 m² office campus targeting LEED Platinum; MEP contractor to be selected in Q1 2027."], "source": "News article"}], "reference_date": "2026-12-07", "next_action": "Verify the project stage and relevant decision-maker; monitor the procurement milestone and qualify the technical scope.", "solution_area": "Explore hydronic balancing and HVAC controls; confirm application and specifications.", "solution_sources": [{"title": "Hydronic balancing and control", "url": "https://www.danfoss.com/en-gb/industries/buildings-commercial/dhs/hydronic-balancing-and-control/", "scope": "Balancing and control valves for HVAC heating and cooling."}, {"title": "Digital Hydronics in HVAC systems", "url": "https://www.danfoss.com/en/industries/buildings-commercial/dhs/smart-hvac/digital-hydronics-in-hvac-systems/", "scope": "Digital actuators, remote access and hydronic data collection."}], "priority_reason": "Medium heuristic priority (53/100): solution fit 25, intent 10, urgency 8 (future), information 10. Status: Nurture.", "outreach_allowed": false}, {"id": "S-015", "received": "2026-11-14", "source": "Website form", "country": "Sweden", "city": "Gothenburg", "organisation": "Västkust Värme AB", "text": "We are evaluating software to optimise temperatures in our district heating network. Can we book a demo?", "value_eur": null, "contact_role": "Operations manager", "segment": "District Energy", "reason": "The signal concerns a district energy network or substations. A relevant technical need is explicit.", "fit": "explicit", "intent": "direct", "review": false, "evidence": ["We are evaluating software to optimise temperatures in our district heating network. Can we book a demo?"], "origin": "Offline rules (not AI)", "error": "", "score": 93, "priority": "High", "points": {"fit": 35, "intent": 25, "urgency": 18, "information": 15}, "urgency_basis": "direct", "quality_basis": "complete", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Qualified", "owner": "Erik Johansson", "owner_email": "erik.johansson@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-015", "supporting_ids": ["S-015"], "supporting_evidence": [{"id": "S-015", "quotes": ["We are evaluating software to optimise temperatures in our district heating network. Can we book a demo?"], "source": "Website form"}], "reference_date": "2026-12-07", "next_action": "Respond to the enquiry, confirm technical requirements and agree on a technical discussion or demo.", "solution_area": "Explore network components, substations or optimisation software; confirm the actual scope before selection.", "solution_sources": [{"title": "District heating and heat networks", "url": "https://www.danfoss.com/en/industries/district-energy/dhs/district-heating/", "scope": "Network controls, software, components and substations."}, {"title": "District heating substations", "url": "https://www.danfoss.com/en/products/dhs/substations-and-skid-solutions/district-energy-substations/district-heating-substations/", "scope": "Substations for connecting buildings and district energy networks."}, {"title": "Leanheat Network", "url": "https://www.danfoss.com/en/products/dhs/software-solutions/products/danfoss-leanheat-software-suite-services/leanheat-network/", "scope": "Network modelling and supply temperature and pressure optimisation."}, {"title": "Waste heat recovery", "url": "https://www.danfoss.com/en/about-danfoss/our-businesses/climate-solutions/waste-heat/", "scope": "Waste heat reuse in district energy; investigate feasibility."}], "priority_reason": "High heuristic priority (93/100): solution fit 35, intent 25, urgency 18 (direct), information 15. Status: Qualified.", "outreach_allowed": true}, {"id": "S-016", "received": "2026-11-15", "source": "News article", "country": "France", "city": "Lyon", "organisation": "Hospices Rhône-Sud", "text": "Hospital group confirms a EUR 2.8m budget for the HVAC renovation of its Lyon site; tender open until December.", "value_eur": 2800000.0, "contact_role": "", "segment": "Commercial Building", "reason": "The signal concerns an individual commercial building. Solution fit is inferred from project scope and needs confirmation.", "fit": "inferred", "intent": "planning", "review": false, "evidence": ["Hospital group confirms a EUR 2.8m budget for the HVAC renovation of its Lyon site; tender open until December."], "origin": "Offline rules (not AI)", "error": "", "score": 45, "priority": "Low", "points": {"fit": 25, "intent": 10, "urgency": 0, "information": 10}, "urgency_basis": "unknown", "quality_basis": "identified", "deadline": null, "days_remaining": null, "deadline_unclear": true, "status": "Duplicate", "owner": "Claire Martin", "owner_email": "claire.martin@example.com", "routing_reason": "Duplicate; refer to S-008", "canonical_id": "S-008", "supporting_ids": ["S-016"], "supporting_evidence": [{"id": "S-016", "quotes": ["Hospital group confirms a EUR 2.8m budget for the HVAC renovation of its Lyon site; tender open until December."], "source": "News article"}], "reference_date": "2026-12-07", "next_action": "Use the canonical opportunity; do not initiate separate outreach.", "solution_area": "Explore hydronic balancing and HVAC controls; confirm application and specifications.", "solution_sources": [{"title": "Hydronic balancing and control", "url": "https://www.danfoss.com/en-gb/industries/buildings-commercial/dhs/hydronic-balancing-and-control/", "scope": "Balancing and control valves for HVAC heating and cooling."}, {"title": "Digital Hydronics in HVAC systems", "url": "https://www.danfoss.com/en/industries/buildings-commercial/dhs/smart-hvac/digital-hydronics-in-hvac-systems/", "scope": "Digital actuators, remote access and hydronic data collection."}], "priority_reason": "Low heuristic priority (45/100): solution fit 25, intent 10, urgency 0 (unknown), information 10. Status: Duplicate.", "outreach_allowed": false}, {"id": "S-017", "received": "2026-11-16", "source": "Trade fair contact", "country": "United Kingdom", "city": "London", "organisation": "Thameside Data Halls Ltd", "text": "Visitor asked about cooling and heat recovery for a new 20 MW data centre; wants to export waste heat to the local heat network.", "value_eur": 5000000.0, "contact_role": "Head of engineering", "segment": "District Energy", "reason": "Data-centre waste heat could create a network-side opportunity; ownership needs review.", "fit": "possible", "intent": "direct", "review": true, "evidence": ["Visitor asked about cooling and heat recovery for a new 20 MW data centre; wants to export waste heat to the local heat network."], "origin": "Offline rules (not AI)", "error": "", "score": 68, "priority": "Medium", "points": {"fit": 10, "intent": 25, "urgency": 18, "information": 15}, "urgency_basis": "direct", "quality_basis": "complete", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Review required", "owner": "Pieter de Vries", "owner_email": "pieter.devries@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-017", "supporting_ids": ["S-017"], "supporting_evidence": [{"id": "S-017", "quotes": ["Visitor asked about cooling and heat recovery for a new 20 MW data centre; wants to export waste heat to the local heat network."], "source": "Trade fair contact"}], "reference_date": "2026-12-07", "next_action": "Ask a sales reviewer to confirm scope, ownership or missing information before outreach.", "solution_area": "Explore network components, substations or optimisation software; confirm the actual scope before selection.", "solution_sources": [{"title": "District heating and heat networks", "url": "https://www.danfoss.com/en/industries/district-energy/dhs/district-heating/", "scope": "Network controls, software, components and substations."}, {"title": "District heating substations", "url": "https://www.danfoss.com/en/products/dhs/substations-and-skid-solutions/district-energy-substations/district-heating-substations/", "scope": "Substations for connecting buildings and district energy networks."}, {"title": "Leanheat Network", "url": "https://www.danfoss.com/en/products/dhs/software-solutions/products/danfoss-leanheat-software-suite-services/leanheat-network/", "scope": "Network modelling and supply temperature and pressure optimisation."}, {"title": "Waste heat recovery", "url": "https://www.danfoss.com/en/about-danfoss/our-businesses/climate-solutions/waste-heat/", "scope": "Waste heat reuse in district energy; investigate feasibility."}], "priority_reason": "Medium heuristic priority (68/100): solution fit 10, intent 25, urgency 18 (direct), information 15. Status: Review required.", "outreach_allowed": false}, {"id": "S-018", "received": "2026-11-17", "source": "News article", "country": "Germany", "city": "Berlin", "organisation": "Spree Wohnbau eG", "text": "Housing cooperative to modernise heating in 1,100 apartments; hydraulic balancing required under new regulation.", "value_eur": 3500000.0, "contact_role": "", "segment": "Not relevant", "reason": "Residential-only project; network connection and HydronicS ownership are not established.", "fit": "none", "intent": "planning", "review": true, "evidence": ["Housing cooperative to modernise heating in 1,100 apartments; hydraulic balancing required under new regulation."], "origin": "Offline rules (not AI)", "error": "", "score": null, "priority": "Not scored", "points": {"fit": 0, "intent": 10, "urgency": 0, "information": 10}, "urgency_basis": "unknown", "quality_basis": "identified", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Review required", "owner": "", "owner_email": "", "routing_reason": "No segment assignment", "canonical_id": "S-018", "supporting_ids": ["S-018"], "supporting_evidence": [{"id": "S-018", "quotes": ["Housing cooperative to modernise heating in 1,100 apartments; hydraulic balancing required under new regulation."], "source": "News article"}], "reference_date": "2026-12-07", "next_action": "Ask a sales reviewer to confirm scope, ownership or missing information before outreach.", "solution_area": "No solution recommendation until scope is confirmed.", "solution_sources": [], "priority_reason": "Not scored because relevance is not established.", "outreach_allowed": false}, {"id": "S-019", "received": "2026-11-18", "source": "Tender portal", "country": "Poland", "city": "Kraków", "organisation": "Miejskie Centrum Biurowe", "text": "Tender for BMS and hydronic balancing in a municipal office complex, 14,000 m². Deadline 31 Jan 2027.", "value_eur": 900000.0, "contact_role": "Investment department", "segment": "Commercial Building", "reason": "The signal concerns an individual commercial building. A relevant technical need is explicit.", "fit": "explicit", "intent": "tender", "review": false, "evidence": ["Tender for BMS and hydronic balancing in a municipal office complex, 14,000 m². Deadline 31 Jan 2027."], "origin": "Offline rules (not AI)", "error": "", "score": 83, "priority": "High", "points": {"fit": 35, "intent": 25, "urgency": 8, "information": 15}, "urgency_basis": "future", "quality_basis": "complete", "deadline": "2027-01-31", "days_remaining": 55, "deadline_unclear": false, "status": "Qualified", "owner": "Katarzyna Nowak", "owner_email": "katarzyna.nowak@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-019", "supporting_ids": ["S-019"], "supporting_evidence": [{"id": "S-019", "quotes": ["Tender for BMS and hydronic balancing in a municipal office complex, 14,000 m². Deadline 31 Jan 2027."], "source": "Tender portal"}], "reference_date": "2026-12-07", "next_action": "Obtain the tender reference and specifications, confirm the deadline and follow the official procurement procedure.", "solution_area": "Explore hydronic balancing and HVAC controls; confirm application and specifications.", "solution_sources": [{"title": "Hydronic balancing and control", "url": "https://www.danfoss.com/en-gb/industries/buildings-commercial/dhs/hydronic-balancing-and-control/", "scope": "Balancing and control valves for HVAC heating and cooling."}, {"title": "Digital Hydronics in HVAC systems", "url": "https://www.danfoss.com/en/industries/buildings-commercial/dhs/smart-hvac/digital-hydronics-in-hvac-systems/", "scope": "Digital actuators, remote access and hydronic data collection."}], "priority_reason": "High heuristic priority (83/100): solution fit 35, intent 25, urgency 8 (future), information 15. Status: Qualified.", "outreach_allowed": true}, {"id": "S-020", "received": "2026-11-19", "source": "Website form", "country": "Austria", "city": "Linz", "organisation": "", "text": "Bitte um Rückruf wegen Angebot.", "value_eur": null, "contact_role": "", "segment": "Not relevant", "reason": "Insufficient project information to establish an in-scope opportunity.", "fit": "none", "intent": "none", "review": true, "evidence": ["Bitte um Rückruf wegen Angebot."], "origin": "Offline rules (not AI)", "error": "", "score": null, "priority": "Not scored", "points": {"fit": 0, "intent": 0, "urgency": 0, "information": 0}, "urgency_basis": "unknown", "quality_basis": "insufficient", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Review required", "owner": "", "owner_email": "", "routing_reason": "No segment assignment", "canonical_id": "S-020", "supporting_ids": ["S-020"], "supporting_evidence": [{"id": "S-020", "quotes": ["Bitte um Rückruf wegen Angebot."], "source": "Website form"}], "reference_date": "2026-12-07", "next_action": "Ask a sales reviewer to confirm scope, ownership or missing information before outreach.", "solution_area": "No solution recommendation until scope is confirmed.", "solution_sources": [], "priority_reason": "Not scored because relevance is not established.", "outreach_allowed": false}, {"id": "S-021", "received": "2026-11-20", "source": "LinkedIn post", "country": "Netherlands", "city": "Rotterdam", "organisation": "Maasstad Warmtenet BV", "text": "New 5th-generation heat network for the port area enters design phase; looking for partners for substations and controls.", "value_eur": 8000000.0, "contact_role": "Project director", "segment": "District Energy", "reason": "The signal concerns a district energy network or substations. A relevant technical need is explicit.", "fit": "explicit", "intent": "partner_search", "review": false, "evidence": ["New 5th-generation heat network for the port area enters design phase; looking for partners for substations and controls."], "origin": "Offline rules (not AI)", "error": "", "score": 68, "priority": "Medium", "points": {"fit": 35, "intent": 18, "urgency": 0, "information": 15}, "urgency_basis": "unknown", "quality_basis": "complete", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Qualified", "owner": "Pieter de Vries", "owner_email": "pieter.devries@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-021", "supporting_ids": ["S-021"], "supporting_evidence": [{"id": "S-021", "quotes": ["New 5th-generation heat network for the port area enters design phase; looking for partners for substations and controls."], "source": "LinkedIn post"}], "reference_date": "2026-12-07", "next_action": "Identify the project lead and confirm partner selection criteria and network design requirements.", "solution_area": "Explore network components, substations or optimisation software; confirm the actual scope before selection.", "solution_sources": [{"title": "District heating and heat networks", "url": "https://www.danfoss.com/en/industries/district-energy/dhs/district-heating/", "scope": "Network controls, software, components and substations."}, {"title": "District heating substations", "url": "https://www.danfoss.com/en/products/dhs/substations-and-skid-solutions/district-energy-substations/district-heating-substations/", "scope": "Substations for connecting buildings and district energy networks."}, {"title": "Leanheat Network", "url": "https://www.danfoss.com/en/products/dhs/software-solutions/products/danfoss-leanheat-software-suite-services/leanheat-network/", "scope": "Network modelling and supply temperature and pressure optimisation."}, {"title": "Waste heat recovery", "url": "https://www.danfoss.com/en/about-danfoss/our-businesses/climate-solutions/waste-heat/", "scope": "Waste heat reuse in district energy; investigate feasibility."}], "priority_reason": "Medium heuristic priority (68/100): solution fit 35, intent 18, urgency 0 (unknown), information 15. Status: Qualified.", "outreach_allowed": true}, {"id": "S-022", "received": "2026-11-21", "source": "News article", "country": "Denmark", "city": "Copenhagen", "organisation": "Nordkysten Hospitalsbyggeri", "text": "Ny hospitalsfløj på 22.000 m² skal stå færdig i 2029. Totalentreprisen udbydes i foråret 2027.", "value_eur": 120000000.0, "contact_role": "", "segment": "Commercial Building", "reason": "The signal concerns an individual commercial building. Solution fit is inferred from project scope and needs confirmation.", "fit": "inferred", "intent": "planning", "review": false, "evidence": ["Ny hospitalsfløj på 22.000 m² skal stå færdig i 2029. Totalentreprisen udbydes i foråret 2027."], "origin": "Offline rules (not AI)", "error": "", "score": 53, "priority": "Medium", "points": {"fit": 25, "intent": 10, "urgency": 8, "information": 10}, "urgency_basis": "future", "quality_basis": "identified", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Nurture", "owner": "Freja Lund", "owner_email": "freja.lund@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-022", "supporting_ids": ["S-022"], "supporting_evidence": [{"id": "S-022", "quotes": ["Ny hospitalsfløj på 22.000 m² skal stå færdig i 2029. Totalentreprisen udbydes i foråret 2027."], "source": "News article"}], "reference_date": "2026-12-07", "next_action": "Verify the project stage and relevant decision-maker; monitor the procurement milestone and qualify the technical scope.", "solution_area": "Explore hydronic balancing and HVAC controls; confirm application and specifications.", "solution_sources": [{"title": "Hydronic balancing and control", "url": "https://www.danfoss.com/en-gb/industries/buildings-commercial/dhs/hydronic-balancing-and-control/", "scope": "Balancing and control valves for HVAC heating and cooling."}, {"title": "Digital Hydronics in HVAC systems", "url": "https://www.danfoss.com/en/industries/buildings-commercial/dhs/smart-hvac/digital-hydronics-in-hvac-systems/", "scope": "Digital actuators, remote access and hydronic data collection."}], "priority_reason": "Medium heuristic priority (53/100): solution fit 25, intent 10, urgency 8 (future), information 10. Status: Nurture.", "outreach_allowed": false}, {"id": "S-023", "received": "2026-11-22", "source": "Building permit", "country": "France", "city": "Bordeaux", "organisation": "Garonne Logistique SAS", "text": "Permit for an unheated warehouse, 40,000 m².", "value_eur": null, "contact_role": "", "segment": "Not relevant", "reason": "The signal describes an unrelated, unheated, academic or private-consumer matter, not an in-scope opportunity.", "fit": "none", "intent": "none", "review": false, "evidence": ["Permit for an unheated warehouse, 40,000 m²."], "origin": "Offline rules (not AI)", "error": "", "score": null, "priority": "Not scored", "points": {"fit": 0, "intent": 0, "urgency": 0, "information": 10}, "urgency_basis": "unknown", "quality_basis": "identified", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Not relevant", "owner": "", "owner_email": "", "routing_reason": "No segment assignment", "canonical_id": "S-023", "supporting_ids": ["S-023"], "supporting_evidence": [{"id": "S-023", "quotes": ["Permit for an unheated warehouse, 40,000 m²."], "source": "Building permit"}], "reference_date": "2026-12-07", "next_action": "Exclude from HydronicS sales; consider other channels only if appropriate.", "solution_area": "No solution recommendation until scope is confirmed.", "solution_sources": [], "priority_reason": "Not scored because relevance is not established.", "outreach_allowed": false}, {"id": "S-024", "received": "2026-11-23", "source": "Tender portal", "country": "Germany", "city": "Stuttgart", "organisation": "Stadtwerke Neckartal", "text": "Ausschreibung: Lieferung von 450 Fernwärme-Kompaktstationen inkl. Regler, Lieferung 2027–2029.", "value_eur": 4500000.0, "contact_role": "Einkauf", "segment": "District Energy", "reason": "The signal concerns a district energy network or substations. A relevant technical need is explicit.", "fit": "explicit", "intent": "tender", "review": false, "evidence": ["Ausschreibung: Lieferung von 450 Fernwärme-Kompaktstationen inkl. Regler, Lieferung 2027–2029."], "origin": "Offline rules (not AI)", "error": "", "score": 75, "priority": "High", "points": {"fit": 35, "intent": 25, "urgency": 0, "information": 15}, "urgency_basis": "unknown", "quality_basis": "complete", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Review required", "owner": "Markus Weber", "owner_email": "markus.weber@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-024", "supporting_ids": ["S-024"], "supporting_evidence": [{"id": "S-024", "quotes": ["Ausschreibung: Lieferung von 450 Fernwärme-Kompaktstationen inkl. Regler, Lieferung 2027–2029."], "source": "Tender portal"}], "reference_date": "2026-12-07", "next_action": "Ask a sales reviewer to confirm scope, ownership or missing information before outreach.", "solution_area": "Explore network components, substations or optimisation software; confirm the actual scope before selection.", "solution_sources": [{"title": "District heating and heat networks", "url": "https://www.danfoss.com/en/industries/district-energy/dhs/district-heating/", "scope": "Network controls, software, components and substations."}, {"title": "District heating substations", "url": "https://www.danfoss.com/en/products/dhs/substations-and-skid-solutions/district-energy-substations/district-heating-substations/", "scope": "Substations for connecting buildings and district energy networks."}, {"title": "Leanheat Network", "url": "https://www.danfoss.com/en/products/dhs/software-solutions/products/danfoss-leanheat-software-suite-services/leanheat-network/", "scope": "Network modelling and supply temperature and pressure optimisation."}, {"title": "Waste heat recovery", "url": "https://www.danfoss.com/en/about-danfoss/our-businesses/climate-solutions/waste-heat/", "scope": "Waste heat reuse in district energy; investigate feasibility."}], "priority_reason": "High heuristic priority (75/100): solution fit 35, intent 25, urgency 0 (unknown), information 15. Status: Review required.", "outreach_allowed": false}, {"id": "S-025", "received": "2026-11-24", "source": "Website form", "country": "Sweden", "city": "Uppsala", "organisation": "Fyrislund Science Park Fastigheter", "text": "Our lab building's cooling system is unstable; we suspect the valves. Who can help?", "value_eur": null, "contact_role": "Property technician", "segment": "Commercial Building", "reason": "The signal concerns an individual commercial building. A relevant technical need is explicit.", "fit": "explicit", "intent": "direct", "review": false, "evidence": ["Our lab building's cooling system is unstable; we suspect the valves. Who can help?"], "origin": "Offline rules (not AI)", "error": "", "score": 93, "priority": "High", "points": {"fit": 35, "intent": 25, "urgency": 18, "information": 15}, "urgency_basis": "direct", "quality_basis": "complete", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Qualified", "owner": "Freja Lund", "owner_email": "freja.lund@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-025", "supporting_ids": ["S-025"], "supporting_evidence": [{"id": "S-025", "quotes": ["Our lab building's cooling system is unstable; we suspect the valves. Who can help?"], "source": "Website form"}], "reference_date": "2026-12-07", "next_action": "Respond to the enquiry, confirm technical requirements and agree on a technical discussion or demo.", "solution_area": "Explore hydronic balancing and HVAC controls; confirm application and specifications.", "solution_sources": [{"title": "Hydronic balancing and control", "url": "https://www.danfoss.com/en-gb/industries/buildings-commercial/dhs/hydronic-balancing-and-control/", "scope": "Balancing and control valves for HVAC heating and cooling."}, {"title": "Digital Hydronics in HVAC systems", "url": "https://www.danfoss.com/en/industries/buildings-commercial/dhs/smart-hvac/digital-hydronics-in-hvac-systems/", "scope": "Digital actuators, remote access and hydronic data collection."}], "priority_reason": "High heuristic priority (93/100): solution fit 35, intent 25, urgency 18 (direct), information 15. Status: Qualified.", "outreach_allowed": true}, {"id": "S-026", "received": "2026-11-25", "source": "News article", "country": "United Kingdom", "city": "Manchester", "organisation": "Northbridge City Council", "text": "Council approves a GBP 40m heat network for the city centre, connecting 25 public buildings.", "value_eur": 46000000.0, "contact_role": "", "segment": "District Energy", "reason": "The signal concerns a district energy network or substations. Solution fit is inferred from project scope and needs confirmation.", "fit": "inferred", "intent": "approved", "review": false, "evidence": ["Council approves a GBP 40m heat network for the city centre, connecting 25 public buildings."], "origin": "Offline rules (not AI)", "error": "", "score": 53, "priority": "Medium", "points": {"fit": 25, "intent": 18, "urgency": 0, "information": 10}, "urgency_basis": "unknown", "quality_basis": "identified", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Nurture", "owner": "Pieter de Vries", "owner_email": "pieter.devries@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-026", "supporting_ids": ["S-026"], "supporting_evidence": [{"id": "S-026", "quotes": ["Council approves a GBP 40m heat network for the city centre, connecting 25 public buildings."], "source": "News article"}], "reference_date": "2026-12-07", "next_action": "Verify the project stage and relevant decision-maker; monitor the procurement milestone and qualify the technical scope.", "solution_area": "Explore network components, substations or optimisation software; confirm the actual scope before selection.", "solution_sources": [{"title": "District heating and heat networks", "url": "https://www.danfoss.com/en/industries/district-energy/dhs/district-heating/", "scope": "Network controls, software, components and substations."}, {"title": "District heating substations", "url": "https://www.danfoss.com/en/products/dhs/substations-and-skid-solutions/district-energy-substations/district-heating-substations/", "scope": "Substations for connecting buildings and district energy networks."}, {"title": "Leanheat Network", "url": "https://www.danfoss.com/en/products/dhs/software-solutions/products/danfoss-leanheat-software-suite-services/leanheat-network/", "scope": "Network modelling and supply temperature and pressure optimisation."}, {"title": "Waste heat recovery", "url": "https://www.danfoss.com/en/about-danfoss/our-businesses/climate-solutions/waste-heat/", "scope": "Waste heat reuse in district energy; investigate feasibility."}], "priority_reason": "Medium heuristic priority (53/100): solution fit 25, intent 18, urgency 0 (unknown), information 10. Status: Nurture.", "outreach_allowed": false}, {"id": "S-027", "received": "2026-11-26", "source": "Trade fair contact", "country": "Switzerland", "city": "Zürich", "organisation": "Limmat Facility Services AG", "text": "Facility manager of 12 office buildings wants remote monitoring of heating plants; budget planning for 2027.", "value_eur": null, "contact_role": "Head of facility management", "segment": "Commercial Building", "reason": "The signal concerns an individual commercial building. A relevant technical need is explicit.", "fit": "explicit", "intent": "direct", "review": false, "evidence": ["Facility manager of 12 office buildings wants remote monitoring of heating plants; budget planning for 2027."], "origin": "Offline rules (not AI)", "error": "", "score": 93, "priority": "High", "points": {"fit": 35, "intent": 25, "urgency": 18, "information": 15}, "urgency_basis": "direct", "quality_basis": "complete", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Qualified", "owner": "Sophie Gruber", "owner_email": "sophie.gruber@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-027", "supporting_ids": ["S-027"], "supporting_evidence": [{"id": "S-027", "quotes": ["Facility manager of 12 office buildings wants remote monitoring of heating plants; budget planning for 2027."], "source": "Trade fair contact"}], "reference_date": "2026-12-07", "next_action": "Respond to the enquiry, confirm technical requirements and agree on a technical discussion or demo.", "solution_area": "Explore hydronic balancing and HVAC controls; confirm application and specifications.", "solution_sources": [{"title": "Hydronic balancing and control", "url": "https://www.danfoss.com/en-gb/industries/buildings-commercial/dhs/hydronic-balancing-and-control/", "scope": "Balancing and control valves for HVAC heating and cooling."}, {"title": "Digital Hydronics in HVAC systems", "url": "https://www.danfoss.com/en/industries/buildings-commercial/dhs/smart-hvac/digital-hydronics-in-hvac-systems/", "scope": "Digital actuators, remote access and hydronic data collection."}], "priority_reason": "High heuristic priority (93/100): solution fit 35, intent 25, urgency 18 (direct), information 15. Status: Qualified.", "outreach_allowed": true}, {"id": "S-028", "received": "2026-11-27", "source": "LinkedIn post", "country": "Poland", "city": "Gdańsk", "organisation": "", "text": "Student post: 'Interesting lecture on district heating today!'", "value_eur": null, "contact_role": "", "segment": "Not relevant", "reason": "The signal describes an unrelated, unheated, academic or private-consumer matter, not an in-scope opportunity.", "fit": "none", "intent": "none", "review": false, "evidence": ["Student post: 'Interesting lecture on district heating today!'"], "origin": "Offline rules (not AI)", "error": "", "score": null, "priority": "Not scored", "points": {"fit": 0, "intent": 0, "urgency": 0, "information": 0}, "urgency_basis": "unknown", "quality_basis": "insufficient", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Not relevant", "owner": "", "owner_email": "", "routing_reason": "No segment assignment", "canonical_id": "S-028", "supporting_ids": ["S-028"], "supporting_evidence": [{"id": "S-028", "quotes": ["Student post: 'Interesting lecture on district heating today!'"], "source": "LinkedIn post"}], "reference_date": "2026-12-07", "next_action": "Exclude from HydronicS sales; consider other channels only if appropriate.", "solution_area": "No solution recommendation until scope is confirmed.", "solution_sources": [], "priority_reason": "Not scored because relevance is not established.", "outreach_allowed": false}, {"id": "S-029", "received": "2026-11-28", "source": "Tender portal", "country": "Netherlands", "city": "Eindhoven", "organisation": "Brainport Kantoren BV", "text": "Tender: replacement of chillers and hydronic distribution in an office building, 11,000 m². Deadline 15 Jan 2027.", "value_eur": 1500000.0, "contact_role": "Project manager", "segment": "Commercial Building", "reason": "The signal concerns an individual commercial building. A relevant technical need is explicit.", "fit": "explicit", "intent": "tender", "review": false, "evidence": ["Tender: replacement of chillers and hydronic distribution in an office building, 11,000 m². Deadline 15 Jan 2027."], "origin": "Offline rules (not AI)", "error": "", "score": 93, "priority": "High", "points": {"fit": 35, "intent": 25, "urgency": 18, "information": 15}, "urgency_basis": "within_45_days", "quality_basis": "complete", "deadline": "2027-01-15", "days_remaining": 39, "deadline_unclear": false, "status": "Qualified", "owner": "James Carter", "owner_email": "james.carter@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-029", "supporting_ids": ["S-029"], "supporting_evidence": [{"id": "S-029", "quotes": ["Tender: replacement of chillers and hydronic distribution in an office building, 11,000 m². Deadline 15 Jan 2027."], "source": "Tender portal"}], "reference_date": "2026-12-07", "next_action": "Obtain the tender reference and specifications, confirm the deadline and follow the official procurement procedure.", "solution_area": "Explore hydronic balancing and HVAC controls; confirm application and specifications.", "solution_sources": [{"title": "Hydronic balancing and control", "url": "https://www.danfoss.com/en-gb/industries/buildings-commercial/dhs/hydronic-balancing-and-control/", "scope": "Balancing and control valves for HVAC heating and cooling."}, {"title": "Digital Hydronics in HVAC systems", "url": "https://www.danfoss.com/en/industries/buildings-commercial/dhs/smart-hvac/digital-hydronics-in-hvac-systems/", "scope": "Digital actuators, remote access and hydronic data collection."}], "priority_reason": "High heuristic priority (93/100): solution fit 35, intent 25, urgency 18 (within 45 days), information 15. Status: Qualified.", "outreach_allowed": true}, {"id": "S-030", "received": "2026-11-29", "source": "News article", "country": "Austria", "city": "Vienna", "organisation": "Donaustadt Energie GmbH", "text": "Energieversorger plant den Ausbau des Fernwärmenetzes um 35 km bis 2030.", "value_eur": 70000000.0, "contact_role": "", "segment": "District Energy", "reason": "The signal concerns a district energy network or substations. Solution fit is inferred from project scope and needs confirmation.", "fit": "inferred", "intent": "planning", "review": false, "evidence": ["Energieversorger plant den Ausbau des Fernwärmenetzes um 35 km bis 2030."], "origin": "Offline rules (not AI)", "error": "", "score": 53, "priority": "Medium", "points": {"fit": 25, "intent": 10, "urgency": 8, "information": 10}, "urgency_basis": "future", "quality_basis": "identified", "deadline": null, "days_remaining": null, "deadline_unclear": false, "status": "Nurture", "owner": "Sophie Gruber", "owner_email": "sophie.gruber@example.com", "routing_reason": "Exact country + segment match", "canonical_id": "S-030", "supporting_ids": ["S-030"], "supporting_evidence": [{"id": "S-030", "quotes": ["Energieversorger plant den Ausbau des Fernwärmenetzes um 35 km bis 2030."], "source": "News article"}], "reference_date": "2026-12-07", "next_action": "Verify the project stage and relevant decision-maker; monitor the procurement milestone and qualify the technical scope.", "solution_area": "Explore network components, substations or optimisation software; confirm the actual scope before selection.", "solution_sources": [{"title": "District heating and heat networks", "url": "https://www.danfoss.com/en/industries/district-energy/dhs/district-heating/", "scope": "Network controls, software, components and substations."}, {"title": "District heating substations", "url": "https://www.danfoss.com/en/products/dhs/substations-and-skid-solutions/district-energy-substations/district-heating-substations/", "scope": "Substations for connecting buildings and district energy networks."}, {"title": "Leanheat Network", "url": "https://www.danfoss.com/en/products/dhs/software-solutions/products/danfoss-leanheat-software-suite-services/leanheat-network/", "scope": "Network modelling and supply temperature and pressure optimisation."}, {"title": "Waste heat recovery", "url": "https://www.danfoss.com/en/about-danfoss/our-businesses/climate-solutions/waste-heat/", "scope": "Waste heat reuse in district energy; investigate feasibility."}], "priority_reason": "Medium heuristic priority (53/100): solution fit 25, intent 10, urgency 8 (future), information 10. Status: Nurture.", "outreach_allowed": false}], "evaluation": {"note": "Agreement with a provisional, sample-informed manual baseline, not independent ground truth or production accuracy.", "n": 30, "modes": ["Offline rules (not AI)"], "results": {"segment": 30, "owner": 30, "status": 30}, "mismatches": [], "verbatim_evidence_checks": 30, "llm_live_count": 0, "llm_cache_count": 0}, "testSummary": "16 passed in 0.68s"}</script>
   <script>
     const SNAP = JSON.parse(document.getElementById("snapshot").textContent);
     let rows = SNAP.rows;
     let selected = "S-008";
-    let activeDate = "";
+    let leadPage = 0;
+    const pageSize = 7;
+    const filters = new Map();
     let showAllFollowups = false;
     const $ = id => document.getElementById(id);
     const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -174,7 +204,7 @@
       "Not relevant": "not-relevant"
     }[status] || "");
     const statusTag = status => `<span class="status ${statusClass(status)}">${escapeHtml(status)}</span>`;
-    const countsFor = status => rows.filter(row => row.status === status).length;
+    const countsFor = (status, records = rows) => records.filter(row => row.status === status).length;
     const stages = ["Qualified", "Review required", "Nurture"];
     const relevantRows = () => rows.filter(row => stages.includes(row.status));
     const budget = value => value == null ? "—" : new Intl.NumberFormat("en-IE", {
@@ -193,36 +223,103 @@
               ? "Confirm the project stage and next milestone."
               : row.next_action || "Review lead details.";
 
-    function renderMetrics() {
+    function renderMetrics(records) {
       const metrics = [
-        ["All signals", rows.length, "total", '<path d="M4 5h16M4 12h16M4 19h16"/>'],
-        ["Qualified", countsFor("Qualified"), "qualified", '<path d="m5 12 4 4L19 6"/>'],
-        ["Needs review", countsFor("Review required"), "review", '<path d="M12 9v4m0 4h.01"/><path d="M10.3 3.9 2.4 17.5A1.7 1.7 0 0 0 3.9 20h16.2a1.7 1.7 0 0 0 1.5-2.5L13.7 3.9a2 2 0 0 0-3.4 0Z"/>'],
-        ["Nurture", countsFor("Nurture"), "nurture", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>']
+        [filters.size ? "All statuses" : "All signals", records.length, "total", '<path d="M4 5h16M4 12h16M4 19h16"/>'],
+        ["Qualified", countsFor("Qualified", records), "qualified", '<path d="m5 12 4 4L19 6"/>'],
+        ["Needs review", countsFor("Review required", records), "review", '<path d="M12 9v4m0 4h.01"/><path d="M10.3 3.9 2.4 17.5A1.7 1.7 0 0 0 3.9 20h16.2a1.7 1.7 0 0 0 1.5-2.5L13.7 3.9a2 2 0 0 0-3.4 0Z"/>'],
+        ["Nurture", countsFor("Nurture", records), "nurture", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>']
       ];
       $("metrics").innerHTML = metrics.map(([label, count, tone, icon], index) => `
-        <button type="button" class="metric metric-${tone}" data-stage="${stages[index - 1] || ""}" style="--share:${100 * count / (rows.length || 1)}%">
+        <button type="button" class="metric metric-${tone}" data-status-filter="${stages[index - 1] || ""}" ${!count ? "disabled" : ""} style="--share:${100 * count / (records.length || 1)}%">
           <span class="metric-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg></span>
-          <span><small>${label}</small><strong>${count}</strong></span><span class="arrow" aria-hidden="true">↗</span>
+          <span><small>${label}</small><strong>${count}</strong></span>
         </button>`).join("");
     }
 
-    function openLeads({stage = "", segment = "", source = "", date = "", owner = "", id = ""} = {}) {
-      $("stage").value = stage;
-      $("segment").value = segment;
-      $("source").value = source;
-      $("owner").value = owner;
-      $("search").value = "";
-      activeDate = date;
-      selected = id;
-      renderList();
-      showView("leads");
-      $("lead-list").scrollTop = 0;
-      if (id) {
-        $("lead-list").querySelector('[aria-current="true"]')?.scrollIntoView({block:"nearest"});
-        $("detail").focus();
-      } else {
-        $("tab-leads").focus();
+    function previewLeads(records) {
+      if (!records.length) return;
+      let index = 0;
+      const display = position => {
+        index = position;
+        $("preview-index").textContent = `${index + 1} of ${records.length}`;
+        $("previous-lead").disabled = index === 0;
+        $("next-lead").disabled = index === records.length - 1;
+        renderDetail(records[index], $("preview-detail"));
+        $("preview").scrollTop = 0;
+      };
+      $("previous-lead").onclick = () => display(index - 1);
+      $("next-lead").onclick = () => display(index + 1);
+      display(0);
+      $("preview").showModal();
+    }
+
+    const intentLabels = {
+      direct: "Direct enquiries", tender: "Tenders", partner_search: "Partner search",
+      planning: "Planning", approved: "Approved", indirect: "Indirect", none: "Unspecified"
+    };
+    function reportRows(except) {
+      return rows.filter(row => {
+        for (const [key, value] of filters) {
+          if (key === except) continue;
+          if (key === "status" && value === "Other") {
+            if (stages.includes(row.status)) return false;
+          } else if (row[key] !== value) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderInsights(records, due) {
+      const review = records.filter(row => row.status === "Review required");
+      const gap = review.find(row => !row.owner);
+      const pick = due[0] || gap || review[0] || records.find(row => row.status === "Qualified") || records[0];
+      const caption = due.length ? "Next deadline" : gap ? "Owner needed" : review.length ? "Review before outreach" : "Lead spotlight";
+      const hint = due.length ? `${shortDate(pick.deadline)} · ${pick.owner || "Unassigned"}`
+        : gap ? "Assign a sales owner before outreach." : pick ? recommendedAction(pick) : "Reset the report to see more leads.";
+      $("spotlight").innerHTML = `
+        <img src="./assets/danffy/danffy-${pick?.status === "Review required" ? "wrench" : pick ? "result" : "wave"}.png" alt="Danffy">
+        <div><span class="kicker">Danffy · ${caption}</span>
+          <h2>${escapeHtml(pick ? pick.organisation || pick.id : "No matches")}</h2>
+          <p>${escapeHtml(hint)}</p>
+          ${pick?.status === "Qualified" && pick.solution_area ? `<p class="solution">${escapeHtml(pick.solution_area.split(";")[0])}</p>` : ""}
+          ${pick ? `<button class="button primary" type="button" data-followup-id="${escapeHtml(pick.id)}">Preview lead</button>` : ""}
+        </div>`;
+      const known = records.filter(row => row.status === "Qualified" && row.value_eur != null);
+      $("budget-summary").textContent = known.length
+        ? `${budget(known.reduce((sum,row) => sum + row.value_eur, 0))} disclosed · ${known.length} of ${countsFor("Qualified", records)} qualified projects`
+        : "No disclosed qualified budgets";
+      const pool = reportRows("intent");
+      const breakdown = Object.entries(intentLabels).map(([key,label]) =>
+        ({key, label, count:pool.filter(row => row.intent === key).length})
+      ).filter(item => item.count).sort((a,b) => b.count - a.count);
+      $("intent-chart").innerHTML = breakdown.map(({key,label,count}) => `
+        <button class="intent" type="button" data-intent="${key}">
+          <span>${label}</span><span class="bar"><i style="width:${100 * count / breakdown[0].count}%"></i></span><strong>${count}</strong>
+        </button>`).join("") || '<p class="chart-empty">No intent data</p>';
+    }
+
+    const dimensions = {statusFilter:"status", segmentFilter:"segment", source:"source", activityDate:"received", intent:"intent"};
+    function toggleFilter(key, value) {
+      if (!value || filters.get(key) === value) filters.delete(key);
+      else filters.set(key, value);
+      renderReport();
+    }
+
+    function renderReport() {
+      const records = reportRows();
+      const statusRows = reportRows("status");
+      renderMetrics(statusRows);
+      renderAnalytics(records, statusRows);
+      $("selection").hidden = filters.size === 0;
+      $("selection-label").textContent = [...filters].map(([key,value]) => key === "intent" ? intentLabels[value] : value).join(" · ");
+      $("preview-selection").textContent = `Preview ${records.length}`;
+      $("preview-selection").disabled = !records.length;
+      for (const [attr,key] of Object.entries(dimensions)) {
+        const selector = attr.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`);
+        $("panel-overview").querySelectorAll(`[data-${selector}]`).forEach(el => {
+          el.setAttribute("aria-pressed", String(filters.get(key) === el.dataset[attr]));
+        });
       }
     }
 
@@ -230,12 +327,13 @@
       const daily = $("activity-mode").value === "day";
       $("sources").hidden = daily;
       $("activity-chart").hidden = !daily;
-      $("activity-total").textContent = daily ? "Signals received by day" : "Qualified / total signals";
+      const stage = filters.get("status");
+      $("activity-total").textContent = daily ? "Signals received by day" : stage ? `${stage} signals` : "Qualified / total signals";
     }
 
-    function renderAnalytics() {
+    function renderAnalytics(records, statusRows) {
       const channels = new Map();
-      for (const row of rows) {
+      for (const row of reportRows("source")) {
         if (!row.source) continue;
         const item = channels.get(row.source) || {total:0, qualified:0};
         item.total++;
@@ -243,23 +341,26 @@
         channels.set(row.source, item);
       }
       const ranked = [...channels].sort((a,b) => b[1].qualified - a[1].qualified || b[1].total - a[1].total);
-      $("source").innerHTML = '<option value="">All sources</option>' + ranked.map(([name]) => `<option>${escapeHtml(name)}</option>`).join("");
+      const stage = filters.get("status");
       const peak = Math.max(1, ...ranked.map(([,item]) => item.total));
       $("sources").innerHTML = ranked.map(([name, {total, qualified}]) => `
         <button type="button" class="channel" data-source="${escapeHtml(name)}">
           <span>${escapeHtml(name)}</span><span class="bar"><i style="width:${100*total/peak}%"><b style="width:${100*qualified/total}%"></b></i></span>
-          <span><strong>${qualified}</strong> / ${total}</span><span class="arrow">↗</span>
+          <span>${stage ? total : `<strong>${qualified}</strong> / ${total}`}</span>
         </button>`).join("") || '<p class="chart-empty">No sources</p>';
       updateActivity();
-      $("pipeline-total").textContent = `${rows.length} signals`;
-      const due = rows.filter(row => row.status === "Qualified" && row.deadline).sort((a,b) => a.deadline.localeCompare(b.deadline));
+      $("pipeline-total").textContent = `${statusRows.length} signals · all statuses`;
+      const due = records.filter(row => row.status === "Qualified" && row.deadline).sort((a,b) => a.deadline.localeCompare(b.deadline));
+      renderInsights(records, due);
+      $("preview-due").disabled = !due.length;
+      $("preview-due").onclick = () => previewLeads(due);
       $("deadlines").innerHTML = due.slice(0,4).map(row => `
         <button type="button" class="deadline" data-followup-id="${escapeHtml(row.id)}">
           <time class="${row.days_remaining != null && row.days_remaining <= 14 ? "urgent" : ""}">${escapeHtml(shortDate(row.deadline))}</time>
           <strong>${escapeHtml(row.organisation || row.id)}</strong><span>${budget(row.value_eur)}</span><span class="arrow">↗</span>
         </button>`).join("") || '<p class="chart-empty">No qualified deadlines</p>';
       const receivedByDay = new Map();
-      rows.forEach(row => {
+      reportRows("received").forEach(row => {
         if (!row.received) return;
         receivedByDay.set(row.received, (receivedByDay.get(row.received) || 0) + 1);
       });
@@ -303,69 +404,76 @@
         : '<p class="chart-empty">No dated leads</p>';
 
       const pipeline = [
-        { name: "Qualified", count: countsFor("Qualified"), color: "var(--green)", filter: "Qualified" },
-        { name: "Needs review", count: countsFor("Review required"), color: "var(--amber)", filter: "Review required" },
-        { name: "Nurture", count: countsFor("Nurture"), color: "var(--violet)", filter: "Nurture" },
-        { name: "Other", count: rows.length - relevantRows().length, color: "#aab8cb", filter: "Other" }
+        { name: "Qualified", count: countsFor("Qualified", statusRows), color: "var(--green)", filter: "Qualified" },
+        { name: "Needs review", count: countsFor("Review required", statusRows), color: "var(--amber)", filter: "Review required" },
+        { name: "Nurture", count: countsFor("Nurture", statusRows), color: "var(--violet)", filter: "Nurture" },
+        { name: "Other", count: statusRows.filter(row => !stages.includes(row.status)).length, color: "#aab8cb", filter: "Other" }
       ].filter(item => item.count > 0);
       let offset = 0;
       const circumference = 2 * Math.PI * 58;
       const slices = pipeline.map(item => {
-        const length = rows.length ? item.count / rows.length * circumference : 0;
+        const length = item.count / statusRows.length * circumference;
         const start = offset;
         offset += length;
         return `<g class="donut-slice" role="button" tabindex="0" data-status-filter="${item.filter}" aria-label="Open ${item.name}: ${item.count}" style="--slice-color:${item.color}" transform="rotate(-90 80 80)"><circle cx="80" cy="80" r="58" stroke-dasharray="${length} ${circumference - length}" stroke-dashoffset="${-start}"/></g>`;
       }).join("");
-      const qualifiedShare = rows.length ? Math.round(countsFor("Qualified") / rows.length * 100) : 0;
-      $("pipeline-chart").innerHTML = rows.length
-        ? `<div class="pipeline-donut"><svg viewBox="0 0 160 160" role="group" aria-label="Filter by pipeline status"><circle class="donut-track" cx="80" cy="80" r="58"/>${slices}</svg><div class="donut-center"><strong>${qualifiedShare}%</strong><span>qualified</span></div></div>
-          <div class="pipeline-legend">${pipeline.map(item => `<button class="legend-filter" type="button" data-status-filter="${item.filter}"><span class="legend-swatch" style="--swatch:${item.color}"></span><span>${item.name}</span><strong>${item.count}</strong><span class="arrow">↗</span></button>`).join("")}</div>`
+      const centerLabel = stage || "Qualified";
+      const share = Math.round((pipeline.find(item => item.filter === centerLabel)?.count || 0) / (statusRows.length || 1) * 100);
+      $("pipeline-chart").innerHTML = statusRows.length
+        ? `<div class="pipeline-donut"><svg viewBox="0 0 160 160" role="group" aria-label="Filter by pipeline status"><circle class="donut-track" cx="80" cy="80" r="58"/>${slices}</svg><div class="donut-center"><strong>${share}%</strong><span>${centerLabel}</span></div></div>
+          <div class="pipeline-legend">${pipeline.map(item => `<button class="legend-filter" type="button" data-status-filter="${item.filter}"><span class="legend-swatch" style="--swatch:${item.color}"></span><span>${item.name}</span><strong>${item.count}</strong></button>`).join("")}</div>`
         : '<p class="chart-empty">No leads to display</p>';
 
-      const segments = [...new Set(rows.map(row => row.segment).filter(segment => segment && segment !== "Not relevant"))].sort();
+      const segmentPool = reportRows("segment");
+      const byBudget = $("segment-mode").value === "budget";
+      const disclosed = segmentPool.filter(row => row.status === "Qualified" && row.value_eur != null);
+      const totalBudget = disclosed.reduce((sum,row) => sum + row.value_eur, 0);
+      $("segment-caption").textContent = byBudget ? "Share of disclosed qualified budgets"
+        : stage ? `Share of ${stage.toLowerCase()} signals` : "Qualified share";
+      const segments = [...new Set(segmentPool.map(row => row.segment).filter(segment => segment && segment !== "Not relevant"))].sort();
       $("segment-chart").innerHTML = segments.length
         ? segments.map(segment => {
-          const segmentRows = rows.filter(row => row.segment === segment);
+          const segmentRows = segmentPool.filter(row => row.segment === segment);
           const qualified = segmentRows.filter(row => row.status === "Qualified").length;
-          const percentage = segmentRows.length ? qualified / segmentRows.length * 100 : 0;
+          const projects = disclosed.filter(row => row.segment === segment);
+          const amount = projects.reduce((sum,row) => sum + row.value_eur, 0);
+          const percentage = byBudget ? (totalBudget ? amount / totalBudget * 100 : 0)
+            : stage ? segmentRows.length / segmentPool.length * 100 : qualified / segmentRows.length * 100;
+          const summary = byBudget ? `${projects.length} of ${qualified} qualified budgets disclosed`
+            : stage ? `${segmentRows.length} of ${segmentPool.length}` : `${qualified} qualified / ${segmentRows.length}`;
           return `<button class="segment-row" type="button" data-segment-filter="${escapeHtml(segment)}">
-            <span class="segment-label"><strong>${escapeHtml(segment)}</strong><span>${qualified} qualified / ${segmentRows.length}</span></span>
-            <span class="segment-track" role="img" aria-label="${qualified} of ${segmentRows.length} ${escapeHtml(segment)} leads qualified"><span style="width:${percentage}%"></span></span>
-            <strong class="segment-count">${Math.round(percentage)}% ↗</strong>
+            <span class="segment-label"><strong>${escapeHtml(segment)}</strong><span>${summary}</span></span>
+            <span class="segment-track"><span style="width:${percentage}%"></span></span>
+            <strong class="segment-count">${byBudget ? budget(projects.length ? amount : null) : `${Math.round(percentage)}%`}</strong>
           </button>`;
         }).join("")
         : '<p class="chart-empty">No segments to display</p>';
 
-      document.querySelectorAll("[data-status-filter], [data-activity-date]").forEach(button => {
+      document.querySelectorAll(".analytics [data-status-filter], [data-activity-date]").forEach(button => {
         const item = pipeline.find(entry => entry.filter === button.dataset.statusFilter);
         const preview = () => {
           if (!item) {
             $("activity-total").textContent = button.getAttribute("aria-label") + " received";
             return;
           }
-          document.querySelector(".donut-center strong").textContent = `${Math.round(item.count / rows.length * 100)}%`;
+          document.querySelector(".donut-center strong").textContent = `${Math.round(item.count / statusRows.length * 100)}%`;
           document.querySelector(".donut-center span").textContent = item.name;
-          document.querySelector(`[data-status-filter="${item.filter}"]`).classList.add("highlight");
+          document.querySelector(`.donut-slice[data-status-filter="${item.filter}"]`).classList.add("highlight");
         };
         const restore = () => {
           if (!item) return updateActivity();
-          document.querySelector(".donut-center strong").textContent = `${qualifiedShare}%`;
-          document.querySelector(".donut-center span").textContent = "qualified";
+          document.querySelector(".donut-center strong").textContent = `${share}%`;
+          document.querySelector(".donut-center span").textContent = centerLabel;
           document.querySelector(".donut-slice.highlight")?.classList.remove("highlight");
         };
         button.addEventListener("pointerenter", preview);
         button.addEventListener("focus", preview);
         button.addEventListener("pointerleave", restore);
         button.addEventListener("blur", restore);
-        const drill = () => {
-          restore();
-          openLeads({stage:button.dataset.statusFilter, date:button.dataset.activityDate});
-        };
-        button.addEventListener("click", drill);
         if (button.matches("g")) button.addEventListener("keydown", event => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            drill();
+            button.dispatchEvent(new MouseEvent("click", {bubbles:true}));
           }
         });
       });
@@ -383,7 +491,6 @@
         && (!source || row.source === source)
         && (!segment || row.segment === segment)
         && (!owner || (row.owner || "Unassigned") === owner)
-        && (!activeDate || row.received === activeDate)
         && (!query || [row.id, row.organisation, row.country, row.city, row.segment, row.owner, row.text]
           .some(value => String(value || "").toLocaleLowerCase().includes(query))))
         .sort((a, b) => Number(b.status === "Qualified") - Number(a.status === "Qualified")
@@ -392,13 +499,20 @@
           || a.id.localeCompare(b.id));
     }
 
-    function renderList() {
+    function renderList(page = 0) {
       const visibleRows = filteredRows();
-      if (!visibleRows.some(row => row.id === selected)) selected = visibleRows[0]?.id || "";
-      $("result-count").textContent = `${visibleRows.length} of ${rows.length}${activeDate ? ` · ${activeDate}` : ""}`;
-      const hasFilters = activeDate || ["stage","segment","owner","source","search"].some(id => $(id).value);
+      const pages = Math.ceil(visibleRows.length / pageSize);
+      leadPage = Math.max(0, Math.min(page, pages - 1));
+      const shown = visibleRows.slice(leadPage * pageSize, (leadPage + 1) * pageSize);
+      if (!shown.some(row => row.id === selected)) selected = shown[0]?.id || "";
+      $("pager").hidden = pages <= 1;
+      $("page-number").textContent = `${leadPage + 1} / ${pages}`;
+      $("previous-page").disabled = leadPage === 0;
+      $("next-page").disabled = leadPage + 1 >= pages;
+      $("result-count").textContent = `${visibleRows.length} of ${rows.length}`;
+      const hasFilters = ["stage","segment","owner","source","search"].some(id => $(id).value);
       $("clear-filters").classList.toggle("hidden", !hasFilters);
-      $("lead-list").innerHTML = visibleRows.length ? visibleRows.map(row => {
+      $("lead-list").innerHTML = shown.length ? shown.map(row => {
         const score = row.score == null ? null : Number(row.score);
         const scoreWidth = Number.isFinite(score) ? Math.max(0, Math.min(100, score)) : 0;
         return `
@@ -413,19 +527,19 @@
       $("lead-list").querySelectorAll("[data-id]").forEach(button => {
         button.addEventListener("click", () => {
           selected = button.dataset.id;
-          renderList();
-          $("detail").focus({ preventScroll: true });
-          if (window.matchMedia("(max-width: 960px)").matches) {
-            $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
-          }
+          const row = shown.find(item => item.id === selected);
+          $("lead-list").querySelector('[aria-current="true"]').setAttribute("aria-current", "false");
+          button.setAttribute("aria-current", "true");
+          renderDetail(row);
+          if (window.matchMedia("(max-width: 960px)").matches) previewLeads([row]);
         });
       });
       renderDetail(visibleRows.find(row => row.id === selected));
     }
 
-    function renderDetail(row) {
+    function renderDetail(row, container = $("detail")) {
       if (!row) {
-        $("detail").innerHTML = '<p class="empty-state">Choose a lead to see its next step.</p>';
+        container.innerHTML = '<p class="empty-state">Choose a lead to see its next step.</p>';
         return;
       }
       const deadline = row.deadline ? escapeHtml(row.deadline) : "Unknown";
@@ -456,7 +570,7 @@
         : mascotPose === "wave" ? "Danffy guiding the lead review" : "Danffy highlighting a sales lead";
       const advice = recommendedAction(row);
 
-      $("detail").innerHTML = `
+      container.innerHTML = `
         <div class="detail-top">
           <div><span class="detail-id">${escapeHtml(row.id)}</span>
             <h2>${escapeHtml(row.organisation || "Unknown organisation")}</h2>
@@ -468,9 +582,9 @@
         <section class="next-action" aria-label="Recommended next action">
           <img class="mascot" src="./assets/danffy/danffy-${mascotPose}.png" alt="${escapeHtml(mascotAlt)}">
           <div class="recommendation-copy"><span class="recommendation-label">Recommended next action</span>
-            <p id="next-step-text">${escapeHtml(advice)}</p>
-            <button class="button copy-action" id="copy-next-step" type="button">Copy action</button>
-            <div id="copy-status" class="copy-status" role="status" aria-live="polite"></div>
+            <p>${escapeHtml(advice)}</p>
+            <button class="button copy-action" type="button">Copy action</button>
+            <div class="copy-status" role="status" aria-live="polite"></div>
           </div>
         </section>
         ${row.error ? `<p class="evidence-meta">${escapeHtml(row.error)}</p>` : ""}
@@ -480,7 +594,7 @@
           ${evidence}
         </details>
         ${solutions ? `<details class="disclosure"><summary>Danfoss references (${row.solution_sources.length})</summary>${solutions}</details>` : ""}`;
-      $("copy-next-step").addEventListener("click", () => copyNextStep(advice));
+      container.querySelector(".copy-action").addEventListener("click", () => copyNextStep(advice, container.querySelector(".copy-status")));
     }
 
     function renderFollowups() {
@@ -546,7 +660,7 @@
         </button>`;
       }).join("") : '<p class="empty-state">No assigned leads yet.</p>';
       $("owner-chart").querySelectorAll("[data-owner-filter]").forEach(button => button.addEventListener("click", () => {
-        openLeads({owner:button.dataset.ownerFilter, stage:"Active"});
+        previewLeads(pipeline.filter(row => (row.owner || "Unassigned") === button.dataset.ownerFilter));
       }));
     }
 
@@ -564,11 +678,13 @@
       $("owner").innerHTML = '<option value="">All owners</option><option value="Unassigned">Unassigned</option>'
         + owners.map(owner => `<option value="${escapeHtml(owner)}">${escapeHtml(owner)}</option>`).join("");
       if (currentOwner === "Unassigned" || owners.includes(currentOwner)) $("owner").value = currentOwner;
-      renderMetrics();
-      renderAnalytics();
+      const sources = [...new Set(rows.map(row => row.source).filter(Boolean))].sort();
+      $("source").innerHTML = '<option value="">All sources</option>' + sources.map(name => `<option>${escapeHtml(name)}</option>`).join("");
+      filters.clear();
+      renderReport();
       renderFollowups();
       renderTeam();
-      renderList();
+      renderList(Math.floor(filteredRows().findIndex(row => row.id === selected) / pageSize));
     }
 
     function download(filename, contents, type) {
@@ -579,8 +695,7 @@
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     }
 
-    async function copyNextStep(text) {
-      const output = $("copy-status");
+    async function copyNextStep(text, output) {
       try {
         if (navigator.clipboard && window.isSecureContext) {
           await navigator.clipboard.writeText(text);
@@ -589,7 +704,7 @@
           field.value = text;
           field.style.position = "fixed";
           field.style.opacity = "0";
-          document.body.appendChild(field);
+          ($("preview").open ? $("preview") : document.body).appendChild(field);
           field.select();
           const copied = document.execCommand("copy");
           field.remove();
@@ -608,7 +723,7 @@
         if (/^[\s]*[=+\-@]/.test(text)) text = "'" + text;
         return `"${text.replaceAll('"', '""')}"`;
       };
-      const records = !$("panel-leads").hidden ? filteredRows() : !$("panel-overview").hidden ? rows : relevantRows();
+      const records = !$("panel-leads").hidden ? filteredRows() : !$("panel-overview").hidden ? reportRows() : relevantRows();
       const csv = ["\ufeff" + fields.map(quote).join(","), ...records.map(row => fields.map(field => quote(row[field])).join(","))].join("\r\n");
       download("hydronics-leads.csv", csv, "text/csv");
     }
@@ -616,6 +731,7 @@
     function showView(view) {
       const adding = view === "add";
       $("export").hidden = adding;
+      $("print-report").hidden = view !== "overview";
       const titles = {
         overview: "Sales overview",
         leads: "Leads",
@@ -667,15 +783,44 @@
       };
     }
 
-    $("search").addEventListener("input", renderList);
-    for (const id of ["segment","owner","source","stage"]) $(id).addEventListener("change", renderList);
+    $("search").addEventListener("input", () => renderList());
+    for (const id of ["segment","owner","source","stage"]) $(id).addEventListener("change", () => renderList());
+    $("previous-page").onclick = () => renderList(leadPage - 1);
+    $("next-page").onclick = () => renderList(leadPage + 1);
+    $("print-report").onclick = () => window.print();
+    $("preview-selection").onclick = () => previewLeads(reportRows());
+    $("close-preview").onclick = () => $("preview").close();
+    $("reset-report").onclick = () => {
+      filters.clear();
+      renderReport();
+      $("tab-overview").focus({preventScroll:true});
+    };
     $("activity-mode").addEventListener("change", updateActivity);
+    $("segment-mode").addEventListener("change", renderReport);
     $("followup-sort").addEventListener("change", renderFollowups);
     $("dashboard-panel").addEventListener("click", event => {
-      const target = event.target.closest("[data-followup-id],[data-segment-filter],[data-source],[data-stage]");
+      const target = event.target.closest("button, g[role=button]");
       if (!target) return;
-      const {followupId, segmentFilter, source, stage} = target.dataset;
-      openLeads({id:followupId, segment:segmentFilter, source, stage});
+      if (target.dataset.followupId) {
+        previewLeads(rows.filter(row => row.id === target.dataset.followupId));
+        return;
+      }
+      const key = Object.keys(dimensions).find(attr => attr in target.dataset);
+      if (!key) return;
+      if (target.dataset.statusFilter === "" && !filters.has("status")) {
+        previewLeads(reportRows());
+        return;
+      }
+      const section = target.closest("article, #metrics");
+      const value = target.dataset[key];
+      const top = target.getBoundingClientRect().top;
+      toggleFilter(dimensions[key], value);
+      const replacement = [...section.querySelectorAll("button, g[role=button]")].find(el =>
+        el.dataset[key] === value && el.tagName === target.tagName);
+      if (replacement) {
+        replacement.focus({preventScroll:true});
+        window.scrollBy(0, replacement.getBoundingClientRect().top - top);
+      }
     });
     document.querySelector(".brand").addEventListener("click", () => showView("overview"));
     $("workspace-tabs").addEventListener("click", event => {
@@ -695,14 +840,14 @@
       showView(tabs[nextIndex].dataset.viewTab);
       tabs[nextIndex].focus();
     });
-    document.querySelectorAll("[data-open-view]").forEach(button => button.addEventListener("click", () => {
-      showView(button.dataset.openView);
-    }));
     $("show-more-followups").addEventListener("click", () => {
       showAllFollowups = !showAllFollowups;
       renderFollowups();
     });
-    $("clear-filters").addEventListener("click", () => openLeads());
+    $("clear-filters").addEventListener("click", () => {
+      for (const id of ["stage","segment","owner","source","search"]) $(id).value = "";
+      renderList();
+    });
     $("export").addEventListener("click", exportLeads);
     $("add-button").addEventListener("click", () => showView("add"));
     $("back-button").addEventListener("click", () => showView("leads"));
@@ -720,7 +865,6 @@
         rows = [...result.rows, ...rows.filter(row => !result.rows.some(item => item.id === row.id))];
         selected = result.rows[0]?.id || "";
         $("stage").value = "";
-        activeDate = "";
         $("search").value = "";
         $("segment").value = "";
         $("owner").value = "";
@@ -749,7 +893,6 @@
         rows = result.rows;
         selected = rows[0]?.id || "";
         $("stage").value = "";
-        activeDate = "";
         $("search").value = "";
         $("segment").value = "";
         $("owner").value = "";
