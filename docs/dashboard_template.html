@@ -9,49 +9,33 @@
 </head>
 <body>
   <div class="app-shell">
-    <aside class="sidebar" aria-label="Lead desk navigation">
-      <a class="sidebar-brand" href="#" aria-label="HydronicS home"><img src="./assets/danfoss-logo.svg" alt="Danfoss"></a>
-      <nav class="sidebar-nav" aria-label="Lead status">
-        <button class="nav-item" type="button" data-status="" aria-label="All leads" aria-pressed="true" title="All leads">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg><span>All leads</span>
-        </button>
-        <button class="nav-item" type="button" data-status="Qualified" aria-label="Qualified leads" aria-pressed="false" title="Qualified">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Qualified</span>
-        </button>
-        <button class="nav-item" type="button" data-status="Review required" aria-label="Leads needing review" aria-pressed="false" title="Needs review">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4m0 4h.01"/><path d="M10.3 3.9 2.4 17.5A1.7 1.7 0 0 0 3.9 20h16.2a1.7 1.7 0 0 0 1.5-2.5L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg><span>Needs review</span>
-        </button>
-        <button class="nav-item" type="button" data-status="Nurture" aria-label="Nurture leads" aria-pressed="false" title="Nurture">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Nurture</span>
-        </button>
-      </nav>
-      <div class="sidebar-mascot"><img src="./assets/danffy/danffy-wave.png" alt="Danffy"></div>
-    </aside>
-
-    <div class="main-column">
-      <header class="app-header">
+    <header class="app-header">
+      <a class="brand" href="#" aria-label="Danfoss lead intelligence">
+        <img src="./assets/danfoss-logo.svg" alt="Danfoss">
+        <span>Lead intelligence</span>
+      </a>
+      <div class="header-tools">
         <label class="global-search">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
           <input id="search" type="search" placeholder="Search leads" aria-label="Search leads">
         </label>
         <div class="header-actions">
-          <button id="theme-switch" class="icon-button" type="button" aria-label="Switch to dark theme" title="Switch theme">
-            <svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.6 8.6 0 1 0 11 11z"/></svg>
-          </button>
-          <button id="add-button" class="icon-button add-icon" type="button" aria-controls="add-signal" aria-label="Add signal" title="Add signal">
+          <button id="add-button" class="button primary" type="button" aria-controls="add-signal">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Add signal
           </button>
-          <button id="export" class="icon-button" type="button" aria-label="Export leads" title="Export leads">
+          <button id="export" class="button export-button" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v4h14v-4"/></svg>
+            Export
           </button>
-          <span class="header-avatar"><img src="./assets/danffy/danffy-result.png" alt="Danffy"></span>
         </div>
-      </header>
+      </div>
+    </header>
 
-      <main>
+    <main>
         <section id="dashboard-panel" class="dashboard-panel">
           <section class="page-heading" aria-labelledby="page-title">
-            <h1 id="page-title">Lead desk</h1>
+            <div><span class="eyebrow">HYDRONICS · SALES</span><h1 id="page-title">Sales overview</h1></div>
             <time id="today"></time>
           </section>
 
@@ -60,17 +44,17 @@
           <section class="analytics" aria-label="Lead analytics">
             <article class="chart-panel activity-panel">
               <div class="chart-heading">
-                <div><h2>Lead activity</h2><p>Signals received over time</p></div>
+                <div><h2>Lead activity</h2><p>New signals by day · select a point to filter</p></div>
                 <span id="activity-total" class="chart-total"></span>
               </div>
               <div id="activity-chart" class="activity-chart"></div>
             </article>
             <article class="chart-panel pipeline-panel">
-              <div class="chart-heading"><div><h2>Pipeline</h2><p>Lead status</p></div></div>
+              <div class="chart-heading"><div><h2>Pipeline</h2><p>Select a status to filter</p></div></div>
               <div id="pipeline-chart" class="pipeline-chart"></div>
             </article>
             <article class="chart-panel segment-panel">
-              <div class="chart-heading"><div><h2>Qualified by segment</h2><p>Lead distribution</p></div></div>
+              <div class="chart-heading"><div><h2>Segments</h2><p>Qualified share · select a segment to filter</p></div></div>
               <div id="segment-chart" class="segment-chart"></div>
             </article>
           </section>
@@ -82,24 +66,17 @@
                 <div class="queue-tools">
                   <label class="sr-only" for="segment">Filter by segment</label>
                   <select id="segment" aria-label="Filter by segment"></select>
-                  <div class="view-switch" role="group" aria-label="Lead view">
-                    <button class="view-button" type="button" data-view="list" aria-label="List view" aria-pressed="false" title="List view">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
-                    </button>
-                    <button class="view-button active" type="button" data-view="grid" aria-label="Grid view" aria-pressed="true" title="Grid view">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-                    </button>
-                  </div>
+                  <button id="clear-filters" class="clear-filters hidden" type="button">Clear filters</button>
                 </div>
               </div>
-              <div id="lead-list" class="lead-list is-grid" role="listbox" aria-label="Sales leads"></div>
+              <div id="lead-list" class="lead-list" role="listbox" aria-label="Sales leads"></div>
             </div>
 
             <article id="detail" class="panel detail" tabindex="-1" aria-live="polite" aria-label="Selected lead"></article>
           </section>
 
           <section id="add-signal" class="panel add-panel hidden" aria-labelledby="add-title">
-      <div class="panel-heading" style="padding:0 0 14px">
+      <div class="panel-heading">
         <div><h2 id="add-title">Add a signal</h2><p>Classify a new signal or import the sample workbook.</p></div>
         <button id="back-button" class="button" type="button">Back to leads</button>
       </div>
@@ -125,8 +102,7 @@
       <p id="request-status" class="request-status" role="status" aria-live="polite"></p>
           </section>
         </section>
-      </main>
-    </div>
+    </main>
   </div>
 
   <script type="application/json" id="snapshot">__SNAPSHOT__</script>
@@ -135,6 +111,7 @@
     let rows = SNAP.rows;
     let selected = "S-008";
     let activeStatus = "";
+    let activeDate = "";
     const $ = id => document.getElementById(id);
     const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -155,13 +132,13 @@
 
     function renderMetrics() {
       const metrics = [
-        ["Qualified", countsFor("Qualified"), '<path d="m5 12 4 4L19 6"/>'],
-        ["Needs review", countsFor("Review required"), '<path d="M12 9v4m0 4h.01"/><path d="M10.3 3.9 2.4 17.5A1.7 1.7 0 0 0 3.9 20h16.2a1.7 1.7 0 0 0 1.5-2.5L13.7 3.9a2 2 0 0 0-3.4 0Z"/>'],
-        ["Nurture", countsFor("Nurture"), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
-        ["Total signals", rows.length, '<path d="M4 5h16M4 12h16M4 19h16"/>']
+        ["Total leads", rows.length, "total", '<path d="M4 5h16M4 12h16M4 19h16"/>'],
+        ["Qualified", countsFor("Qualified"), "qualified", '<path d="m5 12 4 4L19 6"/>'],
+        ["Needs review", countsFor("Review required"), "review", '<path d="M12 9v4m0 4h.01"/><path d="M10.3 3.9 2.4 17.5A1.7 1.7 0 0 0 3.9 20h16.2a1.7 1.7 0 0 0 1.5-2.5L13.7 3.9a2 2 0 0 0-3.4 0Z"/>'],
+        ["Nurture", countsFor("Nurture"), "nurture", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>']
       ];
-      $("metrics").innerHTML = metrics.map(([label, count, icon]) => `
-        <div class="metric">
+      $("metrics").innerHTML = metrics.map(([label, count, tone, icon]) => `
+        <div class="metric metric-${tone}">
           <span class="metric-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg></span>
           <div><strong>${escapeHtml(count)}</strong><span>${escapeHtml(label)}</span></div>
         </div>`).join("");
@@ -205,15 +182,15 @@
         ? `<svg class="activity-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Daily lead activity from ${escapeHtml(days[0][0])} to ${escapeHtml(days[days.length - 1][0])}">
             <defs><linearGradient id="activity-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#f05050" stop-opacity=".24"/><stop offset="100%" stop-color="#f05050" stop-opacity="0"/></linearGradient></defs>
             ${grid}<path class="activity-area" d="${areaPath}"/><path class="activity-line" d="${linePath}"/>
-            ${points.map(([pointX, pointY], index) => `<circle class="activity-point" cx="${pointX}" cy="${pointY}" r="3.5"><title>${escapeHtml(days[index][0])}: ${days[index][1]} leads</title></circle>`).join("")}${labels}
+            ${points.map(([pointX, pointY], index) => `<circle class="activity-point${activeDate === days[index][0] ? " is-active" : ""}" cx="${pointX}" cy="${pointY}" r="5" role="button" tabindex="0" data-activity-date="${escapeHtml(days[index][0])}" aria-label="Filter leads received ${escapeHtml(days[index][0])}: ${days[index][1]} leads" aria-pressed="${activeDate === days[index][0]}"><title>${escapeHtml(days[index][0])}: ${days[index][1]} leads</title></circle>`).join("")}${labels}
           </svg>`
         : '<p class="chart-empty">No dated leads</p>';
 
       const pipeline = [
-        { name: "Qualified", count: countsFor("Qualified"), color: "#e34848" },
-        { name: "Needs review", count: countsFor("Review required"), color: "#f1bb59" },
-        { name: "Nurture", count: countsFor("Nurture"), color: "#5c86c6" },
-        { name: "Other", count: rows.length - countsFor("Qualified") - countsFor("Review required") - countsFor("Nurture"), color: "#cbd0d7" }
+        { name: "Qualified", count: countsFor("Qualified"), color: "#23845b", filter: "Qualified" },
+        { name: "Needs review", count: countsFor("Review required"), color: "#c18417", filter: "Review required" },
+        { name: "Nurture", count: countsFor("Nurture"), color: "#4b73ae", filter: "Nurture" },
+        { name: "Other", count: rows.length - countsFor("Qualified") - countsFor("Review required") - countsFor("Nurture"), color: "#8e94a0", filter: "Other" }
       ].filter(item => item.count > 0);
       let offset = 0;
       const stops = pipeline.map(item => {
@@ -224,7 +201,7 @@
       const qualifiedShare = rows.length ? Math.round(countsFor("Qualified") / rows.length * 100) : 0;
       $("pipeline-chart").innerHTML = rows.length
         ? `<div class="pipeline-donut" role="img" aria-label="${qualifiedShare}% qualified leads" style="--donut-stops:${stops.join(",")}"><div class="donut-center"><strong>${qualifiedShare}%</strong><span>qualified</span></div></div>
-          <ul class="pipeline-legend">${pipeline.map(item => `<li><span class="legend-swatch" style="--swatch:${item.color}"></span><span>${escapeHtml(item.name)}</span><strong>${item.count}</strong></li>`).join("")}</ul>`
+          <div class="pipeline-legend">${pipeline.map(item => `<button class="legend-filter" type="button" data-status-filter="${escapeHtml(item.filter)}" aria-pressed="${activeStatus === item.filter}"><span class="legend-swatch" style="--swatch:${item.color}"></span><span>${escapeHtml(item.name)}</span><strong>${item.count}</strong></button>`).join("")}</div>`
         : '<p class="chart-empty">No leads to display</p>';
 
       const segments = [...new Set(rows.map(row => row.segment).filter(segment => segment && segment !== "Not relevant"))].sort();
@@ -233,20 +210,45 @@
           const segmentRows = rows.filter(row => row.segment === segment);
           const qualified = segmentRows.filter(row => row.status === "Qualified").length;
           const percentage = segmentRows.length ? qualified / segmentRows.length * 100 : 0;
-          return `<div class="segment-row">
-            <div class="segment-label"><strong>${escapeHtml(segment)}</strong><span>${qualified} qualified / ${segmentRows.length}</span></div>
-            <div class="segment-track" role="img" aria-label="${qualified} of ${segmentRows.length} ${escapeHtml(segment)} leads qualified"><span style="width:${percentage}%"></span></div>
+          return `<button class="segment-row" type="button" data-segment-filter="${escapeHtml(segment)}" aria-pressed="${$("segment").value === segment}">
+            <span class="segment-label"><strong>${escapeHtml(segment)}</strong><span>${qualified} qualified / ${segmentRows.length}</span></span>
+            <span class="segment-track" role="img" aria-label="${qualified} of ${segmentRows.length} ${escapeHtml(segment)} leads qualified"><span style="width:${percentage}%"></span></span>
             <strong class="segment-count">${segmentRows.length}</strong>
-          </div>`;
+          </button>`;
         }).join("")
         : '<p class="chart-empty">No segments to display</p>';
+
+      document.querySelectorAll("[data-status-filter]").forEach(button => button.addEventListener("click", () => {
+        activeStatus = activeStatus === button.dataset.statusFilter ? "" : button.dataset.statusFilter;
+        render();
+      }));
+      document.querySelectorAll("[data-segment-filter]").forEach(button => button.addEventListener("click", () => {
+        $("segment").value = $("segment").value === button.dataset.segmentFilter ? "" : button.dataset.segmentFilter;
+        render();
+      }));
+      document.querySelectorAll("[data-activity-date]").forEach(point => {
+        const toggleDate = () => {
+          activeDate = activeDate === point.dataset.activityDate ? "" : point.dataset.activityDate;
+          render();
+        };
+        point.addEventListener("click", toggleDate);
+        point.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            toggleDate();
+          }
+        });
+      });
     }
 
     function filteredRows() {
       const query = $("search").value.trim().toLocaleLowerCase();
       const segment = $("segment").value;
-      return rows.filter(row => (!activeStatus || row.status === activeStatus)
+      const standardStatuses = ["Qualified", "Review required", "Nurture"];
+      return rows.filter(row => (!activeStatus
+          || (activeStatus === "Other" ? !standardStatuses.includes(row.status) : row.status === activeStatus))
         && (!segment || row.segment === segment)
+        && (!activeDate || row.received === activeDate)
         && (!query || [row.id, row.organisation, row.country, row.city, row.segment, row.text]
           .some(value => String(value || "").toLocaleLowerCase().includes(query))))
         .sort((a, b) => Number(b.status === "Qualified") - Number(a.status === "Qualified")
@@ -259,6 +261,8 @@
       const visibleRows = filteredRows();
       if (!visibleRows.some(row => row.id === selected)) selected = visibleRows[0]?.id || "";
       $("result-count").textContent = `${visibleRows.length} of ${rows.length} leads`;
+      const hasFilters = Boolean(activeStatus || activeDate || $("segment").value || $("search").value.trim());
+      $("clear-filters").classList.toggle("hidden", !hasFilters);
       $("lead-list").innerHTML = visibleRows.length ? visibleRows.map(row => {
         const score = row.score == null ? null : Number(row.score);
         const scoreWidth = Number.isFinite(score) ? Math.max(0, Math.min(100, score)) : 0;
@@ -300,15 +304,17 @@
         ["Deadline", `<strong>${deadline}</strong>`],
         ["Project value", `<strong>${escapeHtml(currency(row.value_eur))}</strong>`]
       ];
-      const scoreMax = { fit: 35, intent: 25, urgency: 25, information: 15 };
-      const scoreDetails = row.score == null ? "<p>Not scored until relevance is established.</p>" : `
-        <p class="reason">${escapeHtml(row.priority_reason)}</p>
-        <div class="score-grid">${Object.entries(row.points).map(([name, value]) => `
-          <div class="score-item"><small><span>${escapeHtml(name)}</span><span>${escapeHtml(value)} / ${scoreMax[name]}</span></small>
-          <div class="bar"><span style="width:${Math.max(0, Math.min(100, value / scoreMax[name] * 100))}%"></span></div></div>`).join("")}</div>`;
-      const evidence = (row.supporting_evidence || []).map(item => `
+      const sourceText = String(row.text || "").trim();
+      const uniqueEvidence = new Map();
+      (row.supporting_evidence || []).forEach(item => (item.quotes || []).forEach(quote => {
+        const text = String(quote || "").trim();
+        if (text && text !== sourceText && !uniqueEvidence.has(text)) {
+          uniqueEvidence.set(text, { id: item.id, source: item.source, text });
+        }
+      }));
+      const evidence = [...uniqueEvidence.values()].map(item => `
         <p class="evidence-meta">${escapeHtml(item.id)} · ${escapeHtml(item.source)}</p>
-        ${(item.quotes || []).map(quote => `<blockquote class="evidence">${escapeHtml(quote)}</blockquote>`).join("")}`).join("");
+        <blockquote class="evidence">${escapeHtml(item.text)}</blockquote>`).join("");
       const solutions = (row.solution_sources || []).map(source => `
         <p class="source-link"><a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.title)}</a> · ${escapeHtml(source.scope)}</p>`).join("");
       const mascotPose = row.status === "Review required" || row.status === "Expired" ? "wrench"
@@ -332,25 +338,25 @@
           <div><span class="detail-id">${escapeHtml(row.id)}</span>
             <h2>${escapeHtml(row.organisation || "Unknown organisation")}</h2>
             <p class="detail-subtitle">${escapeHtml([row.city, row.country, row.segment].filter(Boolean).join(" · "))}</p>
-            <div class="detail-status">${statusTag(row.status)} ${row.score == null ? "" : `<span class="status">${escapeHtml(row.priority)} priority · ${escapeHtml(row.score)}/100</span>`}</div>
+            <div class="detail-status">${statusTag(row.status)} ${row.score == null ? "" : `<span class="score-badge">${escapeHtml(row.score)} / 100</span>`}</div>
           </div>
-          <div class="detail-actions"><button class="button" id="copy-next-step" type="button">Copy next step</button></div>
         </div>
         <div class="facts">${facts.map(([label, value]) => `<div class="fact"><span>${label}</span>${value}</div>`).join("")}</div>
-        <section class="recommendation" aria-label="Recommended next step">
+        <section class="next-action" aria-label="Recommended next action">
           <img class="mascot" src="./assets/danffy/danffy-${mascotPose}.png" alt="${escapeHtml(mascotAlt)}">
-          <div class="recommendation-copy"><span class="recommendation-label">Next step</span>
+          <div class="recommendation-copy"><span class="recommendation-label">Recommended next action</span>
             <p id="next-step-text">${escapeHtml(advice)}</p>
+            <button class="button copy-action" id="copy-next-step" type="button">Copy action</button>
             <div id="copy-status" class="copy-status" role="status" aria-live="polite"></div>
           </div>
         </section>
         ${row.error ? `<p class="evidence-meta">${escapeHtml(row.error)}</p>` : ""}
-        <details class="disclosure"><summary>Why this priority?</summary>${scoreDetails}<p class="reason">${escapeHtml(row.reason)}</p></details>
-        <details class="disclosure"><summary>Source signal and evidence</summary>
-          <blockquote class="evidence">${escapeHtml(row.text || "No source text supplied.")}</blockquote>
-          ${evidence}<p class="evidence-meta">Contact role: ${escapeHtml(row.contact_role || "Not provided")} · Received: ${escapeHtml(row.received || "Not provided")}</p>
+        <details class="disclosure"><summary>Source & evidence</summary>
+          <p class="evidence-meta">${escapeHtml(row.source || "Source unavailable")} · ${escapeHtml(row.received || "Date unavailable")}</p>
+          <blockquote class="evidence">${escapeHtml(sourceText || "No source text supplied.")}</blockquote>
+          ${evidence}
         </details>
-        ${solutions ? `<details class="disclosure"><summary>Relevant Danfoss information</summary>${solutions}</details>` : ""}`;
+        ${solutions ? `<details class="disclosure"><summary>Danfoss references (${row.solution_sources.length})</summary>${solutions}</details>` : ""}`;
       $("copy-next-step").addEventListener("click", () => copyNextStep(advice));
     }
 
@@ -446,23 +452,12 @@
 
     $("search").addEventListener("input", render);
     $("segment").addEventListener("change", render);
-    document.querySelectorAll("[data-status]").forEach(button => button.addEventListener("click", () => {
-      activeStatus = button.dataset.status;
-      document.querySelectorAll("[data-status]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+    $("clear-filters").addEventListener("click", () => {
+      activeStatus = "";
+      activeDate = "";
+      $("search").value = "";
+      $("segment").value = "";
       render();
-    }));
-    document.querySelectorAll("[data-view]").forEach(button => button.addEventListener("click", () => {
-      const isGrid = button.dataset.view === "grid";
-      $("lead-list").classList.toggle("is-grid", isGrid);
-      document.querySelectorAll("[data-view]").forEach(item => {
-        const selectedView = item === button;
-        item.classList.toggle("active", selectedView);
-        item.setAttribute("aria-pressed", String(selectedView));
-      });
-    }));
-    $("theme-switch").addEventListener("click", () => {
-      const dark = document.documentElement.classList.toggle("dark");
-      $("theme-switch").setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
     });
     $("export").addEventListener("click", exportLeads);
     $("add-button").addEventListener("click", () => showView("add"));
@@ -481,8 +476,9 @@
         rows = [...result.rows, ...rows.filter(row => !result.rows.some(item => item.id === row.id))];
         selected = result.rows[0]?.id || "";
         activeStatus = "";
-        document.querySelector('[data-status=""]').setAttribute("aria-pressed", "true");
-        document.querySelectorAll("[data-status]:not([data-status=''])").forEach(button => button.setAttribute("aria-pressed", "false"));
+        activeDate = "";
+        $("search").value = "";
+        $("segment").value = "";
         render();
         showView("inbox");
       }
@@ -508,8 +504,9 @@
         rows = result.rows;
         selected = rows[0]?.id || "";
         activeStatus = "";
-        document.querySelector('[data-status=""]').setAttribute("aria-pressed", "true");
-        document.querySelectorAll("[data-status]:not([data-status=''])").forEach(button => button.setAttribute("aria-pressed", "false"));
+        activeDate = "";
+        $("search").value = "";
+        $("segment").value = "";
         render();
         showView("inbox");
       }
