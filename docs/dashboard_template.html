@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=11">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=12">
 </head>
 <body>
   <div class="app-shell">
@@ -176,19 +176,6 @@
     </main>
   </div>
 
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <defs>
-      <linearGradient id="danffy-red" x2=".45" y2="1">
-        <stop stop-color="#ff6651"/><stop offset=".35" stop-color="#ff3329"/><stop offset="1" stop-color="#cf0020"/>
-      </linearGradient>
-      <linearGradient id="danffy-orange" x2=".15" y2="1">
-        <stop stop-color="#ffcb58"/><stop offset="1" stop-color="#ff821c"/>
-      </linearGradient>
-      <radialGradient id="danffy-cream" cy=".3" r=".8">
-        <stop stop-color="#fffdf5"/><stop offset="1" stop-color="#ffdaa9"/>
-      </radialGradient>
-    </defs>
-  </svg>
   <button id="danffy-launch" type="button" aria-haspopup="dialog" aria-controls="assistant" hidden>
     <span id="launcher-pose"></span>
     <span id="pending-count"></span>
@@ -333,50 +320,7 @@
 
     function mascotArt(row) {
       const {pose, alt} = danffy(row);
-      const prop = pose === "result" ? `
-        <g class="danffy-prop">
-          <rect x="192" y="44" width="62" height="54" rx="10" fill="#fff" stroke="#35415b" stroke-width="3"/>
-          <path d="M204 84V70M204 84H242" fill="none" stroke="#d1d8e3" stroke-width="3"/>
-          <path class="danffy-trend" pathLength="1" d="M205 77l11-11 8 6 16-16m-10 0h10v10" fill="none" stroke="var(--qualified-mark)" stroke-width="5"/>
-        </g>` : pose === "wrench" ? `
-        <g class="danffy-prop" transform="rotate(12 220 110)">
-          <path d="M212 126V80Q189 62 212 41V60L220 65 228 60V41Q251 62 228 80V126A8 8 0 0 1 212 126Z" fill="#bac9db" stroke="#35415b" stroke-width="3"/>
-          <path d="M218 78v35" stroke="white" stroke-width="3"/>
-        </g>` : `
-        <path class="danffy-prop" fill="url(#danffy-orange)" d="M219 35Q222 56 239 59Q222 62 219 83Q216 62 199 59Q216 56 219 35M244 21l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/>`;
-      return `<svg class="danffy pose-${pose}" viewBox="0 0 264 224" role="img" aria-label="${alt}">
-        <ellipse cx="123" cy="209" rx="77" ry="7" fill="#263349" opacity=".12"/>
-        <path d="M94 153l-6 39m56-40 6 40" stroke="#373044" stroke-width="13"/>
-        <g class="danffy-red">
-          <path d="M76 179h23v26q-15 7-44 2c-3-11 4-18 20-19Z"/>
-          <path d="M139 179h23l2 9q23 0 20 19-28 5-45-2Z"/>
-        </g>
-        <path d="M58 205q21 3 38-1m46 0q19 4 39 1" stroke="#76122a" stroke-width="4"/>
-        <g class="danffy-body">
-          <path d="M56 118Q22 142 27 89M177 114Q213 153 222 106" fill="none" stroke="#383043" stroke-width="13"/>
-          <path class="danffy-scarf" d="M73 134Q51 155 25 149l11 12-8 12q41 1 53-23Z"/>
-          <path fill="#a80925" d="M47 38Q47 22 66 19h54q72 0 72 73 0 77-76 77H68q-19 0-19-18V66q-6-2-6-10V42Z"/>
-          <path class="danffy-red" d="M54 33q0-15 16-15h54q71 0 71 73 0 72-74 72H72q-15 0-15-15V61q-6-1-6-8V36Z"/>
-          <path d="M62 48V36Q62 26 74 26h44" fill="none" stroke="#ff9984" stroke-width="5"/>
-          <path d="M98 53Q98 46 105 46h18q51 0 51 44t-51 44h-18q-7 0-7-7Z" fill="url(#danffy-cream)" stroke="#ae1420" stroke-width="5"/>
-          <g class="danffy-eyes" fill="#30243a">
-            <ellipse cx="117" cy="83" rx="7" ry="11"/><ellipse cx="151" cy="83" rx="7" ry="11"/>
-            <circle cx="119" cy="79" r="2.6" fill="white"/><circle cx="153" cy="79" r="2.6" fill="white"/>
-          </g>
-          <path d="M108 99h6m39 0h6" stroke="#ff9b83" stroke-width="5"/>
-          <path d="M121 101q13 5 26 0c-1 22-25 22-26 0" fill="#392338"/>
-          <path d="M126 113q8-7 16 0-8 8-16 0" fill="#ff685d"/>
-          <path class="danffy-scarf" d="M56 117q67 28 120 10l-6 23q-50 24-115-6-10-6 1-27Z"/>
-          <image href="./assets/danfoss-logo.svg" x="88" y="134" width="50" height="18" transform="rotate(6 113 143)"/>
-          <g class="danffy-hand danffy-red">
-            ${pose === "wave"
-              ? `<path d="M17 100 4 81q-3-8 5-6l8 9-7-21q-1-8 7-5l8 18-1-21q2-8 8-2l2 22 7-15q6-4 7 4l-6 23q-5 17-25 13Z"/>`
-              : `<path d="M16 103Q5 99 8 82q2-6 10-7l2-17q8-8 12 4l-1 12q14-1 13 11l-4 15q-7 8-24 3Z"/><path d="M24 83h18M25 93h16" fill="none"/>`}
-          </g>
-          ${prop}
-          <path class="danffy-red" d="M208 117q-10-7-7-18 3-8 10 0l20-2q12 0 8 9-13 21-31 11Z"/>
-        </g>
-      </svg>`;
+      return `<img class="danffy" src="./assets/danffy/danffy-${pose}.png" alt="${alt}">`;
     }
 
     function renderInsights(records, due) {

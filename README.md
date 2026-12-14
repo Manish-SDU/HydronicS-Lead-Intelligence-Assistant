@@ -90,7 +90,7 @@ Streamlit implementation is included but could not be runtime-tested in the buil
 
 `read_workbook` → `heuristic` or `llm_assess` → strict schema and verbatim evidence checks → deterministic deadline parsing, score and routing → conservative duplicate grouping → status/next action → browser or Streamlit interface.
 
-The browser dashboard is generated from `docs/dashboard_template.html`. `build_demo.py` writes both `demo.html` and the GitHub Pages entry point, `index.html`. The header logo and ICO favicon are served from `assets/`. Danffy is an inline SVG with CSS animations that respect reduced-motion preferences.
+The browser dashboard is generated from `docs/dashboard_template.html`. `build_demo.py` writes both `demo.html` and the GitHub Pages entry point, `index.html`. The header logo and ICO favicon are served from `assets/`. Danffy uses the original PNG artwork in `assets/danffy/`, with subtle launcher motion that respects reduced-motion preferences.
 
 - **Overview:** switch lead activity between Source and Day. Select a status, intent, source, day or market to filter the other charts in place. Select again to remove a filter, or use Reset. Each chart retains its own alternatives. Danffy highlights the nearest qualified deadline, then review gaps. Red dates are within 14 days of the analysis reference date. Preview matching records without leaving the report; use the arrows to browse and Escape to close.
 - **Chart insights:** teal shows qualified signals within each intent and source total. Hover or use Tab to see qualification rates, intent shares, market budgets and team workload without filtering. Status cards, the donut and its legend highlight together.

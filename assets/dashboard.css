@@ -185,25 +185,13 @@ h3 { font-size: 13px; line-height: 1.35; }
   border-radius:50%;
   box-shadow:0 0 0 22px #ffffff40,0 0 0 46px #ffffff30;
 }
-.danffy { display:block; width:100%; height:auto; overflow:visible; stroke:none; filter:drop-shadow(0 5px 4px #49221812); }
-.danffy-red { fill:url(#danffy-red); stroke:#a00b24; stroke-width:3; }
-.danffy-scarf { fill:url(#danffy-orange); stroke:#bc480d; stroke-width:3; }
-.danffy-body { transform-origin:120px 165px; }
-.danffy-hand { transform-origin:28px 98px; }
-.danffy-eyes { transform-origin:134px 83px; }
-.danffy-prop { transform-origin:222px 100px; }
+.danffy { display:block; width:100%; aspect-ratio:264 / 224; object-fit:contain; filter:drop-shadow(0 5px 4px #49221812); }
 .spotlight .danffy { max-height:235px; }
 .next-action .danffy { max-height:180px; }
 @media screen and (prefers-reduced-motion:no-preference) {
-  .danffy-eyes { animation:blink 5s infinite; }
-  .danffy-body { animation:breathe 4s ease-in-out infinite; }
-  .pose-wave .danffy-hand, #danffy-launch:hover .danffy-hand { animation:wave 2.6s ease-in-out infinite; }
-  .pose-wrench .danffy-prop { animation:adjust 3.2s ease-in-out infinite; }
-  .danffy-trend { stroke-dasharray:1; animation:trace-line .8s ease-out; }
-  @keyframes blink { 0%,45%,49%,100% { transform:scaleY(1); } 47% { transform:scaleY(.08); } }
-  @keyframes breathe { 50% { transform:translateY(-3px) rotate(-1deg); } }
-  @keyframes wave { 15%,45% { transform:rotate(-15deg); } 30%,60% { transform:rotate(12deg); } 75% { transform:rotate(0); } }
-  @keyframes adjust { 20%,55% { transform:rotate(12deg); } 38% { transform:rotate(-8deg); } }
+  #launcher-pose { animation:danffy-float 4s ease-in-out infinite; }
+  #danffy-launch:hover #launcher-pose { animation-play-state:paused; }
+  @keyframes danffy-float { 50% { transform:translateY(-3px); } }
 }
 .spotlight .kicker { color:var(--brand-dark); }
 .spotlight h2 { font-size:clamp(21px,2vw,30px); line-height:1.12; overflow-wrap:anywhere; }
