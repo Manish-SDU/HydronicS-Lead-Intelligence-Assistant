@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=6">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=7">
 </head>
 <body>
   <div class="app-shell">
@@ -300,11 +300,12 @@
         ? `${budget(known.reduce((sum,row) => sum + row.value_eur, 0))} disclosed · ${known.length} of ${countsFor("Qualified", records)} qualified projects`
         : "No disclosed qualified budgets";
       const pool = reportRows("intent");
-      const breakdown = Object.entries(intentLabels).map(([key,label]) =>
-        ({key, label, count:pool.filter(row => row.intent === key).length})
-      ).filter(item => item.count).sort((a,b) => b.count - a.count);
-      $("intent-chart").innerHTML = breakdown.map(({key,label,count}) => `
-        <button class="intent" type="button" data-intent="${key}">
+      const breakdown = Object.entries(intentLabels).map(([key,label]) => {
+        const matches = pool.filter(row => row.intent === key);
+        return {key, label, count:matches.length, qualified:countsFor("Qualified", matches)};
+      }).filter(item => item.count).sort((a,b) => b.count - a.count);
+      $("intent-chart").innerHTML = breakdown.map(({key,label,count,qualified}) => `
+        <button class="intent" type="button" data-intent="${key}" aria-description="${Math.round(100 * count / pool.length)}% of signals · ${qualified} qualified">
           <span>${label}</span><span class="bar"><i style="width:${100 * count / breakdown[0].count}%"></i></span><strong>${count}</strong>
         </button>`).join("") || '<p class="chart-empty">No intent data</p>';
     }
@@ -343,7 +344,8 @@
 
     function renderAnalytics(records, statusRows) {
       const channels = new Map();
-      for (const row of reportRows("source")) {
+      const sourcePool = reportRows("source");
+      for (const row of sourcePool) {
         if (!row.source) continue;
         const item = channels.get(row.source) || {total:0, qualified:0};
         item.total++;
@@ -354,7 +356,9 @@
       const stage = filters.get("status");
       const peak = Math.max(1, ...ranked.map(([,item]) => item.total));
       $("sources").innerHTML = ranked.map(([name, {total, qualified}]) => `
-        <button type="button" class="channel" data-source="${escapeHtml(name)}">
+        <button type="button" class="channel" data-source="${escapeHtml(name)}" aria-description="${stage
+          ? `${Math.round(100 * total / sourcePool.length)}% of ${escapeHtml(stage.toLowerCase())} signals`
+          : `${Math.round(100 * qualified / total)}% qualified · ${total - qualified} not qualified`}">
           <span>${escapeHtml(name)}</span><span class="bar"><i style="width:${100*total/peak}%"><b style="width:${100*qualified/total}%"></b></i></span>
           <span>${stage ? total : `<strong>${qualified}</strong> / ${total}`}</span>
         </button>`).join("") || '<p class="chart-empty">No sources</p>';
@@ -406,7 +410,8 @@
         ? `<svg class="activity-svg" viewBox="0 0 ${width} ${height}" role="group" aria-label="Daily lead activity from ${escapeHtml(days[0][0])} to ${escapeHtml(days[days.length - 1][0])}">
             <defs><linearGradient id="activity-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="var(--data)" stop-opacity=".18"/><stop offset="100%" stop-color="var(--data)" stop-opacity="0"/></linearGradient></defs>
             ${grid}<path class="activity-area" d="${areaPath}"/><path class="activity-line" d="${linePath}"/>
-            ${points.map(([pointX, pointY], index) => `<g role="button" tabindex="0" data-activity-date="${escapeHtml(days[index][0])}" aria-label="${escapeHtml(days[index][0])}: ${days[index][1]}">
+            ${points.map(([pointX, pointY], index) => `<g role="button" tabindex="0" data-activity-date="${escapeHtml(days[index][0])}" aria-label="${escapeHtml(shortDate(days[index][0]))} · ${days[index][1]} ${days[index][1] === 1 ? "signal" : "signals"}">
+              <line class="activity-guide" x1="${pointX}" x2="${pointX}" y1="${pointY}" y2="${height-bottom}"/>
               <circle class="activity-point" cx="${pointX}" cy="${pointY}" r="4"/>
               <rect x="${pointX-hitWidth/2}" y="0" width="${hitWidth}" height="${height-bottom}" fill="transparent" stroke="none"/>
             </g>`).join("")}${labels}
@@ -427,8 +432,9 @@
         offset += length;
         return `<g class="donut-slice" role="button" tabindex="0" data-status-filter="${item.filter}" aria-label="Open ${item.name}: ${item.count}" style="--slice-color:${item.color}" transform="rotate(-90 80 80)"><circle cx="80" cy="80" r="58" stroke-dasharray="${length} ${circumference - length}" stroke-dashoffset="${-start}"/></g>`;
       }).join("");
-      const centerLabel = stage || "Qualified";
-      const share = Math.round((pipeline.find(item => item.filter === centerLabel)?.count || 0) / (statusRows.length || 1) * 100);
+      const current = pipeline.find(item => item.filter === (stage || "Qualified"));
+      const centerLabel = current?.name || stage || "Qualified";
+      const share = Math.round((current?.count || 0) / (statusRows.length || 1) * 100);
       $("pipeline-chart").innerHTML = statusRows.length
         ? `<div class="pipeline-donut"><svg viewBox="0 0 160 160" role="group" aria-label="Filter by pipeline status"><circle class="donut-track" cx="80" cy="80" r="58"/>${slices}</svg><div class="donut-center"><strong>${share}%</strong><span>${centerLabel}</span></div></div>
           <div class="pipeline-legend">${pipeline.map(item => `<button class="legend-filter" type="button" data-status-filter="${item.filter}"><span class="legend-swatch" style="--swatch:${item.color}"></span><span>${item.name}</span><strong>${item.count}</strong></button>`).join("")}</div>`
@@ -451,7 +457,10 @@
             : stage ? segmentRows.length / segmentPool.length * 100 : qualified / segmentRows.length * 100;
           const summary = byBudget ? `${projects.length} of ${qualified} qualified budgets disclosed`
             : stage ? `${segmentRows.length} of ${segmentPool.length}` : `${qualified} qualified / ${segmentRows.length}`;
-          return `<button class="segment-row" type="button" data-segment-filter="${escapeHtml(segment)}">
+          let insight = projects.length ? `${budget(amount)} disclosed · ${projects.length} ${projects.length === 1 ? "project" : "projects"}` : "No disclosed qualified budgets";
+          if (byBudget) insight = projects.length && totalBudget ? `${Math.round(percentage)}% of disclosed budgets` : "No budget share available";
+          else if (stage && stage !== "Qualified") insight = `${segmentRows.filter(row => !row.owner).length} unassigned`;
+          return `<button class="segment-row" type="button" data-segment-filter="${escapeHtml(segment)}" aria-description="${escapeHtml(insight)}">
             <span class="segment-label"><strong>${escapeHtml(segment)}</strong><span>${summary}</span></span>
             <span class="segment-track${!byBudget && stage && stage !== "Qualified" ? " neutral" : ""}"><span style="width:${percentage}%"></span></span>
             <strong class="segment-count">${byBudget ? budget(projects.length ? amount : null) : `${Math.round(percentage)}%`}</strong>
@@ -459,8 +468,10 @@
         }).join("")
         : '<p class="chart-empty">No segments to display</p>';
 
-      document.querySelectorAll(".analytics [data-status-filter], [data-activity-date]").forEach(button => {
+      document.querySelectorAll("#panel-overview [data-status-filter], [data-activity-date]").forEach(button => {
         const item = pipeline.find(entry => entry.filter === button.dataset.statusFilter);
+        if (!item && !button.dataset.activityDate) return;
+        const linked = item && document.querySelectorAll(`#panel-overview [data-status-filter="${item.filter}"]`);
         const preview = () => {
           if (!item) {
             $("activity-total").textContent = button.getAttribute("aria-label") + " received";
@@ -468,16 +479,20 @@
           }
           document.querySelector(".donut-center strong").textContent = `${Math.round(item.count / statusRows.length * 100)}%`;
           document.querySelector(".donut-center span").textContent = item.name;
-          document.querySelector(`.donut-slice[data-status-filter="${item.filter}"]`).classList.add("highlight");
+          linked.forEach(el => el.classList.add("highlight"));
         };
         const restore = () => {
           if (!item) return updateActivity();
           document.querySelector(".donut-center strong").textContent = `${share}%`;
           document.querySelector(".donut-center span").textContent = centerLabel;
-          document.querySelector(".donut-slice.highlight")?.classList.remove("highlight");
+          linked.forEach(el => el.classList.remove("highlight"));
         };
-        button.addEventListener("pointerenter", preview);
-        button.addEventListener("focus", preview);
+        button.addEventListener("pointerenter", event => {
+          if (event.pointerType !== "touch") preview();
+        });
+        button.addEventListener("focus", () => {
+          if (button.matches(":focus-visible")) preview();
+        });
         button.addEventListener("pointerleave", restore);
         button.addEventListener("blur", restore);
         if (button.matches("g")) button.addEventListener("keydown", event => {
@@ -663,7 +678,7 @@
           ["nurture", stats.nurture]
         ].filter(([, count]) => count > 0).map(([tone, count]) =>
           `<span class="owner-stack-${tone}" style="width:${count / peak * 100}%" aria-hidden="true"></span>`).join("");
-        return `<button class="owner-row" type="button" data-owner-filter="${escapeHtml(owner)}">
+        return `<button class="owner-row" type="button" data-owner-filter="${escapeHtml(owner)}" aria-description="${Math.round(100 * stats.total / pipeline.length)}% of active leads · ${stats.nurture} nurture">
           <span class="owner-info"><strong>${escapeHtml(owner)}</strong><small>${stats.qualified} qualified · ${stats.review} review</small></span>
           <span class="owner-stack" role="img" aria-label="${stats.nurture} nurture">${segments}</span>
           <strong class="owner-count">${stats.total}</strong>
@@ -834,7 +849,7 @@
       const replacement = [...section.querySelectorAll("button, g[role=button]")].find(el =>
         el.dataset[key] === value && el.tagName === target.tagName);
       if (replacement) {
-        replacement.focus({preventScroll:true});
+        if (event.detail === 0) replacement.focus({preventScroll:true});
         window.scrollBy(0, replacement.getBoundingClientRect().top - top);
       }
     });
