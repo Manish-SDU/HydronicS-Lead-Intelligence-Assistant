@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=10">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=11">
 </head>
 <body>
   <div class="app-shell">
@@ -176,14 +176,27 @@
     </main>
   </div>
 
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="danffy-red" x2=".45" y2="1">
+        <stop stop-color="#ff6651"/><stop offset=".35" stop-color="#ff3329"/><stop offset="1" stop-color="#cf0020"/>
+      </linearGradient>
+      <linearGradient id="danffy-orange" x2=".15" y2="1">
+        <stop stop-color="#ffcb58"/><stop offset="1" stop-color="#ff821c"/>
+      </linearGradient>
+      <radialGradient id="danffy-cream" cy=".3" r=".8">
+        <stop stop-color="#fffdf5"/><stop offset="1" stop-color="#ffdaa9"/>
+      </radialGradient>
+    </defs>
+  </svg>
   <button id="danffy-launch" type="button" aria-haspopup="dialog" aria-controls="assistant" hidden>
-    <img alt="" src="./assets/danffy/danffy-wave.png">
+    <span id="launcher-pose"></span>
     <span id="pending-count"></span>
   </button>
   <dialog id="assistant" aria-label="Danffy sales assistant" closedby="any">
     <div class="preview-tools">
-      <img id="assistant-pose" alt="" src="./assets/danffy/danffy-wave.png">
-      <span>Danffy <small>Sales assistant</small></span>
+      <div id="assistant-pose"></div>
+      <span>Danffy <small id="assistant-storage"></small></span>
       <button type="button" aria-label="Close assistant" id="assistant-close" autofocus>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
       </button>
@@ -193,8 +206,8 @@
         <button id="assistant-queue" type="button">Queue</button>
         <button id="assistant-report" type="button">Activity</button>
       </div>
-      <p id="assistant-storage"></p>
       <p id="assistant-note" role="status"></p>
+      <div id="assistant-chart"></div>
       <div id="assistant-content"></div>
     </div>
   </dialog>
@@ -318,6 +331,54 @@
       return {pose:"result", alt:"Danffy with a chart · sales opportunity"};
     }
 
+    function mascotArt(row) {
+      const {pose, alt} = danffy(row);
+      const prop = pose === "result" ? `
+        <g class="danffy-prop">
+          <rect x="192" y="44" width="62" height="54" rx="10" fill="#fff" stroke="#35415b" stroke-width="3"/>
+          <path d="M204 84V70M204 84H242" fill="none" stroke="#d1d8e3" stroke-width="3"/>
+          <path class="danffy-trend" pathLength="1" d="M205 77l11-11 8 6 16-16m-10 0h10v10" fill="none" stroke="var(--qualified-mark)" stroke-width="5"/>
+        </g>` : pose === "wrench" ? `
+        <g class="danffy-prop" transform="rotate(12 220 110)">
+          <path d="M212 126V80Q189 62 212 41V60L220 65 228 60V41Q251 62 228 80V126A8 8 0 0 1 212 126Z" fill="#bac9db" stroke="#35415b" stroke-width="3"/>
+          <path d="M218 78v35" stroke="white" stroke-width="3"/>
+        </g>` : `
+        <path class="danffy-prop" fill="url(#danffy-orange)" d="M219 35Q222 56 239 59Q222 62 219 83Q216 62 199 59Q216 56 219 35M244 21l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/>`;
+      return `<svg class="danffy pose-${pose}" viewBox="0 0 264 224" role="img" aria-label="${alt}">
+        <ellipse cx="123" cy="209" rx="77" ry="7" fill="#263349" opacity=".12"/>
+        <path d="M94 153l-6 39m56-40 6 40" stroke="#373044" stroke-width="13"/>
+        <g class="danffy-red">
+          <path d="M76 179h23v26q-15 7-44 2c-3-11 4-18 20-19Z"/>
+          <path d="M139 179h23l2 9q23 0 20 19-28 5-45-2Z"/>
+        </g>
+        <path d="M58 205q21 3 38-1m46 0q19 4 39 1" stroke="#76122a" stroke-width="4"/>
+        <g class="danffy-body">
+          <path d="M56 118Q22 142 27 89M177 114Q213 153 222 106" fill="none" stroke="#383043" stroke-width="13"/>
+          <path class="danffy-scarf" d="M73 134Q51 155 25 149l11 12-8 12q41 1 53-23Z"/>
+          <path fill="#a80925" d="M47 38Q47 22 66 19h54q72 0 72 73 0 77-76 77H68q-19 0-19-18V66q-6-2-6-10V42Z"/>
+          <path class="danffy-red" d="M54 33q0-15 16-15h54q71 0 71 73 0 72-74 72H72q-15 0-15-15V61q-6-1-6-8V36Z"/>
+          <path d="M62 48V36Q62 26 74 26h44" fill="none" stroke="#ff9984" stroke-width="5"/>
+          <path d="M98 53Q98 46 105 46h18q51 0 51 44t-51 44h-18q-7 0-7-7Z" fill="url(#danffy-cream)" stroke="#ae1420" stroke-width="5"/>
+          <g class="danffy-eyes" fill="#30243a">
+            <ellipse cx="117" cy="83" rx="7" ry="11"/><ellipse cx="151" cy="83" rx="7" ry="11"/>
+            <circle cx="119" cy="79" r="2.6" fill="white"/><circle cx="153" cy="79" r="2.6" fill="white"/>
+          </g>
+          <path d="M108 99h6m39 0h6" stroke="#ff9b83" stroke-width="5"/>
+          <path d="M121 101q13 5 26 0c-1 22-25 22-26 0" fill="#392338"/>
+          <path d="M126 113q8-7 16 0-8 8-16 0" fill="#ff685d"/>
+          <path class="danffy-scarf" d="M56 117q67 28 120 10l-6 23q-50 24-115-6-10-6 1-27Z"/>
+          <image href="./assets/danfoss-logo.svg" x="88" y="134" width="50" height="18" transform="rotate(6 113 143)"/>
+          <g class="danffy-hand danffy-red">
+            ${pose === "wave"
+              ? `<path d="M17 100 4 81q-3-8 5-6l8 9-7-21q-1-8 7-5l8 18-1-21q2-8 8-2l2 22 7-15q6-4 7 4l-6 23q-5 17-25 13Z"/>`
+              : `<path d="M16 103Q5 99 8 82q2-6 10-7l2-17q8-8 12 4l-1 12q14-1 13 11l-4 15q-7 8-24 3Z"/><path d="M24 83h18M25 93h16" fill="none"/>`}
+          </g>
+          ${prop}
+          <path class="danffy-red" d="M208 117q-10-7-7-18 3-8 10 0l20-2q12 0 8 9-13 21-31 11Z"/>
+        </g>
+      </svg>`;
+    }
+
     function renderInsights(records, due) {
       const review = records.filter(row => row.status === "Review required");
       const gap = review.find(row => !row.owner);
@@ -325,9 +386,8 @@
       const caption = due.length ? "Next deadline" : gap ? "Owner needed" : review.length ? "Review before outreach" : "Lead spotlight";
       const hint = due.length ? `${shortDate(pick.deadline)} · ${pick.owner || "Unassigned"}`
         : gap ? "Assign a sales owner before outreach." : pick ? recommendedAction(pick) : "Reset the report to see more leads.";
-      const mascot = danffy(pick);
       $("spotlight").innerHTML = `
-        <img src="./assets/danffy/danffy-${mascot.pose}.png" alt="${mascot.alt}">
+        ${mascotArt(pick)}
         <div><span class="kicker">Danffy · ${caption}</span>
           <h2>${escapeHtml(pick ? pick.organisation || pick.id : "No matches")}</h2>
           <p>${escapeHtml(hint)}</p>
@@ -645,7 +705,6 @@
         <blockquote class="evidence">${escapeHtml(item.text)}</blockquote>`).join("");
       const solutions = (row.solution_sources || []).map(source => `
         <p class="source-link"><a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.title)}</a> · ${escapeHtml(source.scope)}</p>`).join("");
-      const mascot = danffy(row);
       const advice = recommendedAction(row);
 
       container.innerHTML = `
@@ -658,7 +717,7 @@
         </div>
         <div class="facts">${facts.map(([label, value]) => `<div class="fact"><span>${label}</span>${value}</div>`).join("")}</div>
         <section class="next-action" aria-label="Recommended next action">
-          <img class="mascot" src="./assets/danffy/danffy-${mascot.pose}.png" alt="${mascot.alt}">
+          ${mascotArt(row)}
           <div class="recommendation-copy"><span class="recommendation-label">${row.approval === "Approved" ? "Approved next step" : "Danffy’s next step"}</span>
             <p>${escapeHtml(advice)}</p>
             <button class="button copy-action" type="button">Copy action</button>
@@ -750,6 +809,7 @@
     let activePlan = null;
     let reviewingSince = 0;
     let showingActivity = false;
+    let queueRank = null;
 
     function planFor(row) {
       const checks = [];
@@ -807,7 +867,7 @@
       const pending = plans().filter(plan => !decisions.has(plan.row.id));
       $("danffy-launch").hidden = false;
       $("danffy-launch").setAttribute("aria-label", `Open Danffy · ${pending.length} pending actions`);
-      $("danffy-launch").querySelector("img").src = `./assets/danffy/danffy-${danffy(pending[0]?.row).pose}.png`;
+      $("launcher-pose").innerHTML = mascotArt(pending[0]?.row);
       $("pending-count").textContent = pending.length;
       $("pending-count").hidden = !pending.length;
       if ($("assistant").open) drawAssistant();
@@ -832,28 +892,65 @@
       }
     }
 
+    function drawAssistantChart(pending, total) {
+      const history = [...decisions.values()];
+      const approved = history.filter(item => item.state === "Approved");
+      const edited = approved.filter(item => item.edited).length;
+      const groups = showingActivity
+        ? [["Approved", approved.length - edited, "qualified-mark"], ["With edits", edited, "activity"],
+           ["Rejected", history.length - approved.length, "brand"], ["Pending", pending.length, "secondary-mark"]]
+        : [["Deadlines", 0, "brand"], ["Checks", 0, "data"], ["Drafts", 0, "qualified-mark"], ["Follow-ups", 0, "activity"]];
+      if (!showingActivity) pending.forEach(plan => groups[plan.rank][1]++);
+      const count = showingActivity ? total : pending.length;
+      let end = 0;
+      const slices = groups.map(([,value,color]) => {
+        const start = end;
+        end += 100 * value / (count || 1);
+        return `var(--${color}) ${start}% ${end}%`;
+      });
+      const tag = showingActivity ? "div" : "button";
+      $("assistant-chart").innerHTML = `
+        <div class="queue-ring" style="background:${count ? `conic-gradient(${slices.join(",")})` : "var(--other-bg)"}">
+          <div><strong>${showingActivity ? history.length : count}</strong>${showingActivity ? "Reviewed" : "Pending"}</div>
+        </div>
+        <div class="queue-bars">${groups.map(([label,value,color],index) => `
+          <${tag} class="queue-bar" style="--mark:var(--${color})"
+            ${showingActivity ? "" : `type="button" aria-pressed="${queueRank === index}" ${value ? "" : "disabled"}`}>
+            <span>${label}</span><i><b style="width:${100 * value / (count || 1)}%"></b></i><strong>${value}</strong>
+          </${tag}>`).join("")}</div>`;
+      $("assistant-chart").querySelectorAll("button").forEach((button,index) => {
+        button.onclick = () => {
+          queueRank = queueRank === index ? null : index;
+          activePlan = null;
+          drawAssistant();
+          $("assistant-chart").querySelectorAll("button")[index].focus({preventScroll:true});
+        };
+      });
+    }
+
     function drawAssistant() {
       const all = plans();
-      const pending = all.filter(plan => !decisions.has(plan.row.id));
+      const outstanding = all.filter(plan => !decisions.has(plan.row.id));
+      if (!outstanding.some(plan => plan.rank === queueRank)) queueRank = null;
+      const pending = outstanding.filter(plan => queueRank === null || plan.rank === queueRank);
+      drawAssistantChart(outstanding, all.length);
       const content = $("assistant-content");
-      $("assistant-queue").textContent = `Queue · ${pending.length}`;
+      $("assistant-queue").textContent = "Queue";
       $("assistant-queue").setAttribute("aria-pressed", String(!showingActivity));
       $("assistant-report").setAttribute("aria-pressed", String(showingActivity));
       $("assistant-storage").textContent = storageError || (sourceRows === SNAP.rows
-        ? "Saved in this browser · No messages sent" : "Session only · No messages sent");
+        ? "Local only · No auto-send" : "Session only · No auto-send");
       activePlan = pending.find(plan => plan.row.id === activePlan?.row.id) || pending[0];
-      $("assistant-pose").src = `./assets/danffy/danffy-${danffy(showingActivity ? null : activePlan?.row).pose}.png`;
+      $("assistant-pose").innerHTML = mascotArt(showingActivity ? null : activePlan?.row);
       $("assistant").scrollTop = 0;
       if (showingActivity) {
         const history = [...decisions.values()].sort((a,b) => b.time - a.time);
         const approved = history.filter(item => item.state === "Approved");
         const avg = history.length ? `${Math.round(history.reduce((sum,item) => sum + item.seconds,0) / history.length)}s` : "—";
-        const stats = [["Approved",approved.length],["Edited",approved.filter(item => item.edited).length],
-          ["Rejected",history.length - approved.length],["Avg. time to decide",avg]];
-        content.innerHTML = `<h2>Automation activity</h2>
-          <progress value="${history.length}" max="${all.length || 1}"></progress>
-          <p>${history.length} of ${all.length} plans reviewed</p>
-          <div class="assistant-stats">${stats.map(([name,value]) => `<div><strong>${value}</strong>${name}</div>`).join("")}</div>
+        const rate = history.length ? `${Math.round(100 * approved.length / history.length)}%` : "—";
+        content.innerHTML = `<div class="assistant-stats">
+          <div><strong>${rate}</strong>Approval rate</div><div><strong>${avg}</strong>Avg. decision</div></div>
+          <h2>History</h2>${history.length ? "" : "<p>No decisions yet</p>"}
           ${history.map((item,index) => {
             const row = sourceRows.find(row => row.id === item.id);
             return `<details class="disclosure"><summary><span>${escapeHtml(row.organisation || row.id)}<small>${escapeHtml(row.id)} · ${item.state}${item.edited ? " with edits" : ""}</small></span></summary>
@@ -868,19 +965,20 @@
         return;
       }
       if (!activePlan) {
-        content.innerHTML = `<h2>All caught up</h2><p>No pending actions across your leads.</p>`;
+        content.innerHTML = `<h2>All caught up</h2>`;
         return;
       }
       reviewingSince = performance.now();
       const {row, title, action, draft, owner} = activePlan;
       const edits = planEdits.get(row.id) || activePlan;
       const names = [...new Set(sourceRows.map(item => item.owner).filter(Boolean))].sort();
-      content.innerHTML = `<select id="plan-picker" aria-label="Pending actions">${pending.map((plan,index) =>
-        `<option value="${index}" ${plan === activePlan ? "selected" : ""}>${escapeHtml(plan.row.id)} · ${escapeHtml(plan.row.organisation || plan.title)}</option>`).join("")}</select>
-        <div class="plan-heading">${statusTag(row.status)} <strong>${title}</strong></div>
-        <h2>${escapeHtml(row.organisation || row.id)}</h2>
-        <p>${escapeHtml([row.country,row.segment,row.deadline && shortDate(row.deadline),row.value_eur != null && budget(row.value_eur)].filter(Boolean).join(" · "))}</p>
-        <details class="disclosure"><summary>Why this plan?</summary>
+      content.innerHTML = `<div class="plan-heading">${statusTag(row.status)} <strong>${title}</strong>
+          ${row.score == null ? "" : `<span class="plan-score" title="Priority score" aria-label="Priority score ${row.score} out of 100" style="--score:${row.score}%">${row.score}</span>`}</div>
+        <select id="plan-picker" aria-label="Pending actions">${pending.map((plan,index) =>
+        `<option value="${index}" ${plan === activePlan ? "selected" : ""}>${escapeHtml(plan.row.organisation || "Unknown")} · ${escapeHtml(plan.row.id)}</option>`).join("")}</select>
+        <div class="plan-facts">${[row.country,row.deadline && shortDate(row.deadline),row.value_eur != null && budget(row.value_eur)].filter(Boolean).map(value => `<span>${escapeHtml(value)}</span>`).join("")}</div>
+        <details class="disclosure"><summary>Evidence</summary>
+          <small>${escapeHtml(row.segment)}</small>
           <p>${escapeHtml(row.reason)} ${escapeHtml(row.routing_reason)}</p>
           <blockquote class="evidence">${escapeHtml(row.text)}</blockquote>
           ${row.solution_area ? `<p>${escapeHtml(row.solution_area)}</p>` : ""}
@@ -890,8 +988,8 @@
             `<option ${name === edits.owner ? "selected" : ""}>${escapeHtml(name)}</option>`).join("")}</select>`
             : `<input id="plan-owner" required pattern=".*\\S.*" value="${escapeHtml(edits.owner)}">`}</label>
           <label>Next step<textarea id="plan-action" required rows="3">${escapeHtml(edits.action)}</textarea></label>
-          ${draft ? `<label>Email draft<textarea id="plan-draft" required rows="7">${escapeHtml(edits.draft)}</textarea></label>` : ""}
-          <div class="plan-buttons"><button class="button primary" type="submit">Approve plan</button>
+          ${draft ? `<details class="disclosure"><summary>Email draft</summary><textarea id="plan-draft" aria-label="Email draft" required rows="7">${escapeHtml(edits.draft)}</textarea></details>` : ""}
+          <div class="plan-buttons"><button class="button primary" type="submit">Approve</button>
           <button class="button" type="button" id="reject-plan">Reject</button></div>
         </form>`;
       $("plan-form").oninput = () => planEdits.set(row.id, {
@@ -903,6 +1001,7 @@
         $("plan-picker").focus();
       };
       $("plan-preview").onclick = () => previewLeads([row]);
+      if (draft) $("plan-draft").oninvalid = () => { $("plan-draft").closest("details").open = true; };
       function decide(approved) {
         const editedOwner = approved ? $("plan-owner").value.trim() : owner;
         const editedAction = approved ? $("plan-action").value.trim() : action;
@@ -927,6 +1026,7 @@
 
     $("danffy-launch").onclick = () => {
       showingActivity = false;
+      queueRank = null;
       $("assistant-note").textContent = "";
       drawAssistant();
       $("assistant").showModal();
