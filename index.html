@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=12">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=13">
 </head>
 <body>
   <div class="app-shell">
@@ -43,6 +43,7 @@
       <section id="dashboard-panel" class="dashboard-panel">
         <section id="panel-overview" class="view-panel" role="tabpanel" data-view-panel="overview" aria-labelledby="tab-overview" tabindex="0">
           <section id="metrics" class="metrics" aria-label="Lead counts"></section>
+          <section id="workflow" class="workflow" aria-label="Sales workflow"></section>
 
           <section class="analytics" aria-label="Lead analytics">
             <article class="chart-panel spotlight" id="spotlight" aria-label="Danffy's recommendation"></article>
@@ -123,8 +124,9 @@
         </section>
 
         <section id="panel-followups" class="view-panel" role="tabpanel" data-view-panel="followups" aria-labelledby="tab-followups" tabindex="0" hidden>
+          <section id="task-stages" class="workflow" aria-label="Filter by workflow stage"></section>
           <div class="followup-heading">
-            <div><h2>Priority queue</h2><p id="followup-count"></p></div>
+            <div><h2 id="task-title">Open work</h2><p id="followup-count" role="status"></p></div>
             <select id="followup-sort" aria-label="Order follow-ups"><option value="priority">Priority first</option><option value="deadline">Earliest deadline</option><option value="budget">Largest budget</option></select>
           </div>
           <section id="followup-list" class="followup-list" aria-label="Prioritized follow-ups"></section>
@@ -135,7 +137,12 @@
           <section id="team-metrics" class="team-metrics" aria-label="Team lead summary"></section>
           <section class="team-panel">
             <div class="panel-heading">
-              <div><h2>Lead ownership</h2><p>Assigned load and routing gaps</p></div>
+              <div><h2>Workload</h2>
+                <div id="team-mode" class="switcher" role="radiogroup" aria-label="Workload view">
+                  <label><input type="radio" name="workload" value="leads" checked>Leads</label>
+                  <label><input type="radio" name="workload" value="tasks">Open tasks</label>
+                </div>
+              </div>
               <div class="owner-legend" aria-label="Lead status colors">
                 <span><i class="legend-swatch qualified-swatch"></i>Qualified</span>
                 <span><i class="legend-swatch review-swatch"></i>Review</span>
@@ -176,6 +183,7 @@
     </main>
   </div>
 
+  <div id="workflow-notice" role="status"></div>
   <button id="danffy-launch" type="button" aria-haspopup="dialog" aria-controls="assistant" hidden>
     <span id="launcher-pose"></span>
     <span id="pending-count"></span>
@@ -227,6 +235,8 @@
     const pageSize = 7;
     const filters = new Map();
     let showAllFollowups = false;
+    let taskFilter = "";
+    let noticeTimer;
     const $ = id => document.getElementById(id);
     const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -291,7 +301,7 @@
       $("previous-lead").onclick = () => display(index - 1);
       $("next-lead").onclick = () => display(index + 1);
       display(0);
-      $("preview").showModal();
+      if (!$("preview").open) $("preview").showModal();
     }
 
     const intentLabels = {
@@ -323,21 +333,52 @@
       return `<img class="danffy" src="./assets/danffy/danffy-${pose}.png" alt="${alt}">`;
     }
 
-    function renderInsights(records, due) {
-      const review = records.filter(row => row.status === "Review required");
-      const gap = review.find(row => !row.owner);
-      const pick = due[0] || gap || review[0] || records.find(row => row.status === "Qualified") || records[0];
-      const caption = due.length ? "Next deadline" : gap ? "Owner needed" : review.length ? "Review before outreach" : "Lead spotlight";
-      const hint = due.length ? `${shortDate(pick.deadline)} · ${pick.owner || "Unassigned"}`
-        : gap ? "Assign a sales owner before outreach." : pick ? recommendedAction(pick) : "Reset the report to see more leads.";
+    const workflowStages = ["Pending", "To do", "Ready to send", "Completed", "Linked", "Rejected"];
+    const openTask = row => row.workflow === "To do" || row.workflow === "Ready to send";
+    const workflowTag = row => row.workflow
+      ? `<span class="work-tag" data-work="${row.workflow}">${row.workflow}</span>` : "";
+
+    function renderWorkflow(container, records) {
+      const overview = container === $("workflow");
+      const eligible = records.filter(row => row.workflow);
+      const reviewed = eligible.filter(row => row.approval).length;
+      const tasks = eligible.filter(row => openTask(row) || row.workflow === "Completed");
+      const progress = overview ? reviewed : tasks.filter(row => row.workflow === "Completed").length;
+      const total = overview ? eligible.length : tasks.length;
+      const percent = total ? Math.round(100 * progress / total) : 0;
+      container.innerHTML = `<button class="work-progress" type="button" style="--score:${percent}%" aria-label="${overview ? "Decision history" : "Show open work"}">
+          <span class="plan-score">${percent}%</span><span>${overview ? "Reviewed" : "Tasks done"}<small>${progress} / ${total}</small></span>
+        </button>` + workflowStages.map(stage => {
+          const count = eligible.filter(row => row.workflow === stage).length;
+          return `<button type="button" data-work="${stage}" ${overview ? "" : `aria-pressed="${taskFilter === stage}"`}
+            ${!count && (overview || taskFilter !== stage) ? "disabled" : ""}><strong>${count}</strong>${stage}</button>`;
+        }).join("");
+      container.querySelector(".work-progress").onclick = () => overview ? openAssistant(null, true) : filterTasks("");
+      container.querySelectorAll("[data-work]").forEach(button => button.onclick = () => {
+        const stage = button.dataset.work;
+        if (overview) previewLeads(eligible.filter(row => row.workflow === stage));
+        else filterTasks(taskFilter === stage ? "" : stage);
+      });
+    }
+
+    function renderInsights(records) {
+      renderWorkflow($("workflow"), records);
+      const pending = new Set(records.filter(row => row.workflow === "Pending").map(row => row.id));
+      const plan = plans().find(item => pending.has(item.row.id));
+      const pick = plan?.row || records.find(openTask);
+      const caption = plan?.title || pick?.workflow || "Queue clear";
+      const hint = pick ? [pick.deadline && shortDate(pick.deadline), pick.owner || "Unassigned"].filter(Boolean).join(" · ")
+        : filters.size ? "No open work in this selection." : "No pending plans or open tasks.";
       $("spotlight").innerHTML = `
         ${mascotArt(pick)}
         <div><span class="kicker">Danffy · ${caption}</span>
-          <h2>${escapeHtml(pick ? pick.organisation || pick.id : "No matches")}</h2>
+          <h2>${escapeHtml(pick ? pick.organisation || pick.id : "All caught up")}</h2>
           <p>${escapeHtml(hint)}</p>
           ${pick?.status === "Qualified" && pick.solution_area ? `<p class="solution">${escapeHtml(pick.solution_area.split(";")[0])}</p>` : ""}
-          ${pick ? `<button class="button primary" type="button" data-followup-id="${escapeHtml(pick.id)}">Preview lead</button>` : ""}
+          ${plan ? `<button class="button primary" type="button" id="review-next">Review plan</button>`
+            : pick ? `<button class="button primary" type="button" data-followup-id="${escapeHtml(pick.id)}">View task</button>` : ""}
         </div>`;
+      if (plan) $("review-next").onclick = () => openAssistant(pick);
       const known = records.filter(row => row.status === "Qualified" && row.value_eur != null);
       $("budget-summary").textContent = known.length
         ? `${budget(known.reduce((sum,row) => sum + row.value_eur, 0))} disclosed · ${known.length} of ${countsFor("Qualified", records)} qualified projects`
@@ -424,7 +465,7 @@
       updateActivity();
       $("pipeline-total").textContent = `${statusRows.length} signals · all statuses`;
       const due = records.filter(row => row.status === "Qualified" && row.deadline).sort((a,b) => a.deadline.localeCompare(b.deadline));
-      renderInsights(records, due);
+      renderInsights(records);
       $("preview-due").disabled = !due.length;
       $("preview-due").onclick = () => previewLeads(due);
       $("deadlines").innerHTML = due.slice(0,4).map(row => `
@@ -604,7 +645,7 @@
         <button class="lead-row" type="button" role="option" data-id="${escapeHtml(row.id)}" data-status-class="${statusClass(row.status)}" aria-current="${row.id === selected}">
           <span class="lead-card-top"><span class="lead-id">${escapeHtml(row.id)}</span>${statusTag(row.status)}</span>
           <span class="lead-name">${escapeHtml(row.organisation || "Unknown organisation")}</span>
-          <span class="lead-meta">${escapeHtml([row.city, row.country].filter(Boolean).join(", ") || "Location unknown")}</span>
+          <span class="lead-meta">${row.approval ? workflowTag(row) : ""} ${escapeHtml([row.city, row.country].filter(Boolean).join(", ") || "Location unknown")}</span>
           <span class="lead-score-line"><span>${escapeHtml(row.priority || "Lead score")}</span><strong>${row.score == null ? "—" : escapeHtml(row.score)}</strong></span>
           <span class="lead-score-track"><span style="width:${scoreWidth}%"></span></span>
         </button>`;
@@ -649,12 +690,15 @@
         <blockquote class="evidence">${escapeHtml(item.text)}</blockquote>`).join("");
       const solutions = (row.solution_sources || []).map(source => `
         <p class="source-link"><a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.title)}</a> · ${escapeHtml(source.scope)}</p>`).join("");
-      const advice = recommendedAction(row);
+      const advice = row.workflow === "Pending" ? planFor(row).action : recommendedAction(row);
+      const linked = rows.filter(item => item.linked_to === row.id || item.id === row.linked_to);
+      const taskAction = row.workflow === "Pending" ? "Review plan" : openTask(row) ? "Mark complete"
+        : row.workflow === "Completed" ? "Reopen task" : row.approval ? "Undo decision" : "";
 
       container.innerHTML = `
         <div class="detail-top">
           <div>
-            <div class="detail-status">${statusTag(row.status)}<span class="detail-id">${escapeHtml(row.id)}</span>${row.score == null ? "" : `<span class="score-badge">Score ${escapeHtml(row.score)}/100</span>`}</div>
+            <div class="detail-status">${statusTag(row.status)}${workflowTag(row)}<span class="detail-id">${escapeHtml(row.id)}</span>${row.score == null ? "" : `<span class="score-badge">Score ${escapeHtml(row.score)}/100</span>`}</div>
             <h2>${escapeHtml(row.organisation || "Unknown organisation")}</h2>
             <p class="detail-subtitle">${escapeHtml([row.city, row.country, row.segment].filter(Boolean).join(" · "))}</p>
           </div>
@@ -662,40 +706,66 @@
         <div class="facts">${facts.map(([label, value]) => `<div class="fact"><span>${label}</span>${value}</div>`).join("")}</div>
         <section class="next-action" aria-label="Recommended next action">
           ${mascotArt(row)}
-          <div class="recommendation-copy"><span class="recommendation-label">${row.approval === "Approved" ? "Approved next step" : "Danffy’s next step"}</span>
+          <div class="recommendation-copy"><span class="recommendation-label">${row.workflow === "Completed" ? "Completed task" : row.workflow === "Linked" ? "Confirmed duplicate" : row.approval === "Rejected" ? "Rejected plan" : openTask(row) ? "Approved next step" : "Danffy’s next step"}</span>
             <p>${escapeHtml(advice)}</p>
-            <button class="button copy-action" type="button">Copy action</button>
+            <div class="task-actions">
+              ${taskAction && (container === $("detail") || !$("assistant").open) ? `<button class="button primary task-action" type="button">${taskAction}</button>` : ""}
+              <button class="button copy-action" type="button">${row.approved_draft ? "Copy draft" : "Copy action"}</button>
+            </div>
             <div class="copy-status" role="status" aria-live="polite"></div>
           </div>
         </section>
         ${row.error ? `<p class="evidence-meta">${escapeHtml(row.error)}</p>` : ""}
-        ${row.approved_draft ? `<details class="disclosure"><summary>Approved draft</summary><p class="evidence">${escapeHtml(row.approved_draft)}</p></details>` : ""}
+        ${linked.map(item => `<button type="button" class="button linked-record">Linked · ${escapeHtml(item.id)}</button>`).join("")}
+        ${row.approved_draft ? `<details class="disclosure" open><summary>Approved draft</summary><p class="evidence">${escapeHtml(row.approved_draft)}</p></details>` : ""}
         <details class="disclosure"><summary>Source & evidence</summary>
           <p class="evidence-meta">${escapeHtml(row.source || "Source unavailable")} · ${escapeHtml(row.received || "Date unavailable")}</p>
           <blockquote class="evidence">${escapeHtml(sourceText || "No source text supplied.")}</blockquote>
           ${evidence}
         </details>
         ${solutions ? `<details class="disclosure"><summary>Danfoss references (${row.solution_sources.length})</summary>${solutions}</details>` : ""}`;
-      container.querySelector(".copy-action").addEventListener("click", () => copyNextStep(advice, container.querySelector(".copy-status")));
+      container.querySelector(".copy-action").onclick = () => copyNextStep(row.approved_draft || advice, container.querySelector(".copy-status"), row.approved_draft ? "Draft" : "Next step");
+      container.querySelectorAll(".linked-record").forEach((button,index) => button.onclick = () => previewLeads([linked[index]]));
+      const actionButton = container.querySelector(".task-action");
+      if (actionButton) actionButton.onclick = () => {
+        if ($("preview").open) $("preview").close();
+        if (row.workflow === "Pending") openAssistant(row);
+        else if (openTask(row) || row.workflow === "Completed") toggleTask(row.id);
+        else saveDecision(row.id, null);
+      };
     }
 
-    function renderFollowups() {
+    function filterTasks(stage) {
+      taskFilter = stage;
+      showAllFollowups = false;
+      renderFollowups();
+    }
+
+    function followupRows() {
       const sort = $("followup-sort").value;
-      const queue = relevantRows().sort((a,b) => {
+      const queue = rows.filter(row => taskFilter ? row.workflow === taskFilter : openTask(row) || row.workflow === "Pending");
+      const ranks = new Map(queue.map(row => [row.id, planFor(row).rank]));
+      return queue.sort((a,b) => {
         const deadline = (a.deadline || "9999").localeCompare(b.deadline || "9999");
-        const priority = stages.indexOf(a.status) - stages.indexOf(b.status);
+        const priority = Number(openTask(b)) - Number(openTask(a)) || ranks.get(a.id) - ranks.get(b.id);
         const primary = sort === "budget" ? (b.value_eur ?? -1) - (a.value_eur ?? -1)
           : sort === "deadline" ? deadline : priority;
         return primary || priority || deadline || (b.score ?? -1) - (a.score ?? -1);
       });
+    }
+
+    function renderFollowups() {
+      renderWorkflow($("task-stages"), rows);
+      const queue = followupRows();
+      $("task-title").textContent = taskFilter || "Open work";
       const visible = showAllFollowups ? queue : queue.slice(0, 8);
-      $("followup-count").textContent = `${visible.length} of ${queue.length} active leads`;
+      $("followup-count").textContent = `${visible.length} of ${queue.length}`;
       $("followup-list").innerHTML = visible.length ? visible.map((row, index) => `
         <button class="followup-row" type="button" data-followup-id="${escapeHtml(row.id)}">
           <span class="followup-rank">${String(index + 1).padStart(2, "0")}</span>
           <span class="followup-main">
-            <span class="followup-top"><strong>${escapeHtml(row.organisation || "Unknown organisation")}</strong>${statusTag(row.status)}</span>
-            <span class="followup-action">${escapeHtml(recommendedAction(row))}</span>
+            <span class="followup-top"><strong>${escapeHtml(row.organisation || row.id)}</strong>${workflowTag(row)}</span>
+            <span class="followup-action">${escapeHtml(row.workflow === "Pending" ? planFor(row).action : recommendedAction(row))}</span>
             <span class="followup-meta"><span>${escapeHtml(row.owner || "Unassigned")}</span><span>${row.deadline ? shortDate(row.deadline) : "No deadline"}</span>${row.value_eur == null ? "" : `<strong>${budget(row.value_eur)} budget</strong>`}</span>
           </span>
           <span class="followup-arrow" aria-hidden="true">→</span>
@@ -704,15 +774,20 @@
       $("show-more-followups").textContent = showAllFollowups ? "Show fewer" : `Show all ${queue.length} follow-ups`;
     }
 
+    function teamRows() {
+      return $("team-mode").querySelector(":checked").value === "tasks" ? rows.filter(openTask) : relevantRows();
+    }
+
     function renderTeam() {
-      const pipeline = relevantRows();
+      const pipeline = teamRows();
+      const tasks = $("team-mode").querySelector(":checked").value === "tasks";
       const byOwner = new Map();
       pipeline.forEach(row => {
         const owner = row.owner || "Unassigned";
         const stats = byOwner.get(owner) || { total: 0, qualified: 0, review: 0, nurture: 0 };
         stats.total++;
         if (row.status === "Qualified") stats.qualified++;
-        if (row.status === "Review required") stats.review++;
+        if (["Review required", "Expired", "Duplicate"].includes(row.status)) stats.review++;
         if (row.status === "Nurture") stats.nurture++;
         byOwner.set(owner, stats);
       });
@@ -722,10 +797,10 @@
       const assigned = owners.filter(([owner]) => owner !== "Unassigned").length;
       const unassigned = byOwner.get("Unassigned")?.total || 0;
       $("team-metrics").innerHTML = [
-        ["Active leads", pipeline.length, "total"],
+        [tasks ? "Open tasks" : "Active leads", pipeline.length, "total"],
         ["Assigned owners", assigned, "qualified"],
         ["Unassigned", unassigned, "review"],
-        ["Duplicates", countsFor("Duplicate"), "other"]
+        [tasks ? "Completed" : "Open tasks", rows.filter(row => tasks ? row.workflow === "Completed" : openTask(row)).length, "other"]
       ].map(([label, count, tone]) => `<div class="team-metric team-metric-${tone}"><strong>${count}</strong><span>${label}</span></div>`).join("");
       const peak = Math.max(1, ...owners.map(([, stats]) => stats.total));
       $("owner-chart").innerHTML = owners.length ? owners.map(([owner, stats]) => {
@@ -735,12 +810,12 @@
           ["nurture", stats.nurture]
         ].filter(([, count]) => count > 0).map(([tone, count]) =>
           `<span class="owner-stack-${tone}" style="width:${count / peak * 100}%" aria-hidden="true"></span>`).join("");
-        return `<button class="owner-row" type="button" data-owner-filter="${escapeHtml(owner)}" aria-description="${Math.round(100 * stats.total / pipeline.length)}% of active leads · ${stats.nurture} nurture">
+        return `<button class="owner-row" type="button" data-owner-filter="${escapeHtml(owner)}" aria-description="${Math.round(100 * stats.total / pipeline.length)}% of ${tasks ? "open tasks" : "active leads"} · ${stats.nurture} nurture">
           <span class="owner-info"><strong>${escapeHtml(owner)}</strong><small>${stats.qualified} qualified · ${stats.review} review</small></span>
           <span class="owner-stack" role="img" aria-label="${stats.nurture} nurture">${segments}</span>
           <strong class="owner-count">${stats.total}</strong>
         </button>`;
-      }).join("") : '<p class="empty-state">No assigned leads yet.</p>';
+      }).join("") : `<p class="empty-state">${tasks ? "No open tasks" : "No assigned leads yet."}</p>`;
       $("owner-chart").querySelectorAll("[data-owner-filter]").forEach(button => button.addEventListener("click", () => {
         previewLeads(pipeline.filter(row => (row.owner || "Unassigned") === button.dataset.ownerFilter));
       }));
@@ -757,7 +832,9 @@
 
     function planFor(row) {
       const checks = [];
-      if (row.status === "Duplicate") checks.push(`Use ${row.canonical_id} as the primary record. Keep ${row.id} as evidence only.`);
+      if (row.status === "Duplicate") checks.push(primaryFor(row)
+        ? `Use ${row.canonical_id} as the primary record. Keep ${row.id} as evidence only.`
+        : "Locate the primary record before linking this duplicate. Do not contact separately.");
       else if (row.status === "Expired") checks.push("Check the official portal for a reopening before any outreach.");
       else {
         if (!row.owner) checks.push("Verify the assigned territory and contact role.");
@@ -790,7 +867,9 @@
           if (!row || item.source !== JSON.stringify(row)) continue;
           if (!["Approved","Rejected"].includes(item.state) ||
               ![item.owner,item.action,item.draft].every(value => typeof value === "string") ||
-              !Number.isFinite(item.seconds) || !Number.isFinite(item.time)) throw new Error("Invalid decision");
+              !Number.isFinite(item.seconds) || !Number.isFinite(item.time) ||
+              (item.transitions !== undefined && (!Array.isArray(item.transitions) ||
+                !item.transitions.every(time => Number.isFinite(time) && Math.abs(time) <= 8640000000000000)))) throw new Error("Invalid decision");
           decisions.set(item.id, item);
         }
       } catch (error) {
@@ -798,13 +877,24 @@
       }
     }
 
+    function primaryFor(row) {
+      return row.status === "Duplicate" && sourceRows.find(candidate =>
+        candidate.id === row.canonical_id && candidate.status !== "Duplicate");
+    }
+
     function applyDecisions(keepFilters = false) {
       const owners = new Map(sourceRows.filter(row => row.owner).map(row => [row.owner,row.owner_email]));
       rows = sourceRows.map(row => {
         const item = decisions.get(row.id);
-        if (!item) return row;
-        if (item.state === "Rejected") return {...row, approval:item.state};
+        if (!item) return row.status === "Not relevant" ? row : {...row, workflow:"Pending"};
+        if (item.state === "Rejected") return {...row, approval:item.state, workflow:"Rejected"};
+        const primary = primaryFor(row);
+        if (primary) return {...row, approval:item.state, workflow:"Linked", linked_to:primary.id, next_action:item.action};
+        // Alternating timestamps retain the complete/reopen trail without a second task store.
+        const completed = item.transitions?.length % 2 === 1;
         return {...row, approval:item.state, owner:item.owner, owner_email:owners.get(item.owner) || "",
+          workflow:completed ? "Completed" : item.draft ? "Ready to send" : "To do",
+          completed_at:completed ? new Date(item.transitions.at(-1)).toISOString() : "",
           next_action:item.action, approved_draft:item.draft};
       });
       render(keepFilters);
@@ -815,6 +905,11 @@
       $("pending-count").textContent = pending.length;
       $("pending-count").hidden = !pending.length;
       if ($("assistant").open) drawAssistant();
+    }
+
+    function toggleTask(id) {
+      const item = decisions.get(id);
+      saveDecision(id, {...item, transitions:[...(item.transitions || []), Date.now()]});
     }
 
     function saveDecision(id, decision) {
@@ -828,10 +923,17 @@
           storageError = `Cannot save decisions: ${error.message}. Changes are session only.`;
         }
       }
-      $("assistant-note").textContent = `${id} · ${decision?.state || "Returned to queue"}`;
       activePlan = null;
       applyDecisions(true);
-      if (decision?.state === "Approved" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const updated = rows.find(row => row.id === id);
+      const message = `${id} · ${decision ? updated.workflow : "Returned to queue"}`;
+      $("assistant-note").textContent = message;
+      if (!$("assistant").open) {
+        $("workflow-notice").textContent = storageError || message;
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => $("workflow-notice").textContent = "", 3200);
+      }
+      if (decision?.state === "Approved" && !decision.transitions && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
         $("assistant-pose").animate([{transform:"none"},{transform:"translateY(-6px) rotate(9deg)"},{transform:"none"}], {duration:420});
       }
     }
@@ -888,7 +990,8 @@
       $("assistant-pose").innerHTML = mascotArt(showingActivity ? null : activePlan?.row);
       $("assistant").scrollTop = 0;
       if (showingActivity) {
-        const history = [...decisions.values()].sort((a,b) => b.time - a.time);
+        const latest = item => item.transitions?.at(-1) ?? item.time;
+        const history = [...decisions.values()].sort((a,b) => latest(b) - latest(a));
         const approved = history.filter(item => item.state === "Approved");
         const avg = history.length ? `${Math.round(history.reduce((sum,item) => sum + item.seconds,0) / history.length)}s` : "—";
         const rate = history.length ? `${Math.round(100 * approved.length / history.length)}%` : "—";
@@ -896,14 +999,17 @@
           <div><strong>${rate}</strong>Approval rate</div><div><strong>${avg}</strong>Avg. decision</div></div>
           <h2>History</h2>${history.length ? "" : "<p>No decisions yet</p>"}
           ${history.map((item,index) => {
-            const row = sourceRows.find(row => row.id === item.id);
-            return `<details class="disclosure"><summary><span>${escapeHtml(row.organisation || row.id)}<small>${escapeHtml(row.id)} · ${item.state}${item.edited ? " with edits" : ""}</small></span></summary>
-              <small>${escapeHtml(new Date(item.time).toLocaleString())}</small>
+            const row = rows.find(row => row.id === item.id);
+            const events = [item.time, ...(item.transitions || [])];
+            return `<details class="disclosure"><summary><span>${escapeHtml(row.organisation || row.id)}<small>${escapeHtml(row.id)} · ${row.workflow} · ${escapeHtml(new Date(latest(item)).toLocaleString())}</small></span></summary>
+              <ol class="task-history">${events.map((time,i) => `<li>${i ? (i % 2 ? "Completed" : "Reopened") : item.state + (item.edited ? " with edits" : "")} · ${escapeHtml(new Date(time).toLocaleString())}</li>`).join("")}</ol>
               <p>${escapeHtml(item.owner || "Unassigned")} · ${escapeHtml(item.action)}</p>
               ${item.draft ? `<p class="evidence">${escapeHtml(item.draft)}</p><button class="button" data-copy="${index}">Copy draft</button>` : ""}
+              ${openTask(row) || row.workflow === "Completed" ? `<button class="button" data-task="${index}">${openTask(row) ? "Mark complete" : "Reopen task"}</button>` : ""}
               <button class="button" data-undo="${index}">Undo decision</button></details>`;
           }).join("")}`;
         content.querySelectorAll("[data-undo]").forEach(button => button.onclick = () => saveDecision(history[button.dataset.undo].id, null));
+        content.querySelectorAll("[data-task]").forEach(button => button.onclick = () => toggleTask(history[button.dataset.task].id));
         content.querySelectorAll("[data-copy]").forEach(button => button.onclick = () =>
           copyNextStep(history[button.dataset.copy].draft, $("assistant-note"), "Draft"));
         return;
@@ -914,6 +1020,7 @@
       }
       reviewingSince = performance.now();
       const {row, title, action, draft, owner} = activePlan;
+      const primary = primaryFor(row);
       const edits = planEdits.get(row.id) || activePlan;
       const names = [...new Set(sourceRows.map(item => item.owner).filter(Boolean))].sort();
       content.innerHTML = `<div class="plan-heading">${statusTag(row.status)} <strong>${title}</strong>
@@ -933,9 +1040,14 @@
             : `<input id="plan-owner" required pattern=".*\\S.*" value="${escapeHtml(edits.owner)}">`}</label>
           <label>Next step<textarea id="plan-action" required rows="3">${escapeHtml(edits.action)}</textarea></label>
           ${draft ? `<details class="disclosure"><summary>Email draft</summary><textarea id="plan-draft" aria-label="Email draft" required rows="7">${escapeHtml(edits.draft)}</textarea></details>` : ""}
-          <div class="plan-buttons"><button class="button primary" type="submit">Approve</button>
+          <div class="plan-buttons"><button class="button primary" type="submit">${primary ? `Link to ${escapeHtml(primary.id)}` : draft ? "Approve draft" : "Create task"}</button>
           <button class="button" type="button" id="reject-plan">Reject</button></div>
         </form>`;
+      if (primary) {
+        $("plan-owner").disabled = true;
+        $("plan-owner").closest("label").hidden = true;
+        $("plan-action").readOnly = true;
+      }
       $("plan-form").oninput = () => planEdits.set(row.id, {
         owner:$("plan-owner").value, action:$("plan-action").value, draft:$("plan-draft")?.value || ""
       });
@@ -968,13 +1080,15 @@
       }
     }
 
-    $("danffy-launch").onclick = () => {
-      showingActivity = false;
+    function openAssistant(row = null, activity = false) {
+      showingActivity = activity;
+      activePlan = row ? planFor(row) : null;
       queueRank = null;
       $("assistant-note").textContent = "";
       drawAssistant();
       $("assistant").showModal();
-    };
+    }
+    $("danffy-launch").onclick = () => openAssistant();
     $("assistant-close").onclick = () => $("assistant").close();
     $("assistant").onkeydown = event => {
       if (event.key === "Escape" && !event.isComposing) {
@@ -1000,8 +1114,13 @@
         + owners.map(owner => `<option value="${escapeHtml(owner)}">${escapeHtml(owner)}</option>`).join("");
       if (currentOwner === "Unassigned" || owners.includes(currentOwner)) $("owner").value = currentOwner;
       const sources = [...new Set(rows.map(row => row.source).filter(Boolean))].sort();
+      const currentSource = $("source").value;
       $("source").innerHTML = '<option value="">All sources</option>' + sources.map(name => `<option>${escapeHtml(name)}</option>`).join("");
-      if (!keepFilters) filters.clear();
+      if (keepFilters && sources.includes(currentSource)) $("source").value = currentSource;
+      if (!keepFilters) {
+        filters.clear();
+        taskFilter = "";
+      }
       renderReport();
       renderFollowups();
       renderTeam();
@@ -1038,13 +1157,14 @@
     }
 
     function exportLeads() {
-      const fields = ["id", "organisation", "country", "city", "segment", "status", "score", "priority", "owner", "owner_email", "deadline", "value_eur", "source", "next_action", "approval", "approved_draft"];
+      const fields = ["id", "organisation", "country", "city", "segment", "status", "score", "priority", "owner", "owner_email", "deadline", "value_eur", "source", "next_action", "approval", "approved_draft", "workflow", "completed_at", "linked_to"];
       const quote = value => {
         let text = String(value ?? "");
         if (/^[\s]*[=+\-@]/.test(text)) text = "'" + text;
         return `"${text.replaceAll('"', '""')}"`;
       };
-      const records = !$("panel-leads").hidden ? filteredRows() : !$("panel-overview").hidden ? reportRows() : relevantRows();
+      const records = !$("panel-leads").hidden ? filteredRows() : !$("panel-overview").hidden ? reportRows()
+        : !$("panel-followups").hidden ? followupRows() : teamRows();
       const csv = ["\ufeff" + fields.map(quote).join(","), ...records.map(row => fields.map(field => quote(row[field])).join(","))].join("\r\n");
       download("hydronics-leads.csv", csv, "text/csv");
     }
@@ -1125,6 +1245,7 @@
     $("activity-mode").addEventListener("change", updateActivity);
     $("segment-mode").addEventListener("change", renderReport);
     $("followup-sort").addEventListener("change", renderFollowups);
+    $("team-mode").addEventListener("change", renderTeam);
     $("dashboard-panel").addEventListener("click", event => {
       const target = event.target.closest("button, g[role=button]");
       if (!target) return;
