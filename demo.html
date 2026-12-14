@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=7">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=8">
 </head>
 <body>
   <div class="app-shell">
@@ -47,7 +47,7 @@
           <section class="analytics" aria-label="Lead analytics">
             <article class="chart-panel spotlight" id="spotlight" aria-label="Danffy's recommendation"></article>
             <article class="chart-panel">
-              <div class="chart-heading"><div><h2>Buying intent</h2><p id="budget-summary"></p></div></div>
+              <div class="chart-heading"><div><h2>Buying intent</h2><p id="budget-summary"></p></div><span class="intent-key">Qualified</span></div>
               <div id="intent-chart"></div>
             </article>
             <article class="chart-panel activity-panel">
@@ -280,6 +280,14 @@
       });
     }
 
+    function danffy(row) {
+      if (!row || row.status === "Not relevant") return {pose:"wave", alt:"Danffy waving · no sales action"};
+      if (["Review required", "Expired", "Duplicate"].includes(row.status)) {
+        return {pose:"wrench", alt:"Danffy with a wrench · check before outreach"};
+      }
+      return {pose:"result", alt:"Danffy with a chart · sales opportunity"};
+    }
+
     function renderInsights(records, due) {
       const review = records.filter(row => row.status === "Review required");
       const gap = review.find(row => !row.owner);
@@ -287,8 +295,9 @@
       const caption = due.length ? "Next deadline" : gap ? "Owner needed" : review.length ? "Review before outreach" : "Lead spotlight";
       const hint = due.length ? `${shortDate(pick.deadline)} · ${pick.owner || "Unassigned"}`
         : gap ? "Assign a sales owner before outreach." : pick ? recommendedAction(pick) : "Reset the report to see more leads.";
+      const mascot = danffy(pick);
       $("spotlight").innerHTML = `
-        <img src="./assets/danffy/danffy-${pick?.status === "Review required" ? "wrench" : pick ? "result" : "wave"}.png" alt="Danffy">
+        <img src="./assets/danffy/danffy-${mascot.pose}.png" alt="${mascot.alt}">
         <div><span class="kicker">Danffy · ${caption}</span>
           <h2>${escapeHtml(pick ? pick.organisation || pick.id : "No matches")}</h2>
           <p>${escapeHtml(hint)}</p>
@@ -306,7 +315,7 @@
       }).filter(item => item.count).sort((a,b) => b.count - a.count);
       $("intent-chart").innerHTML = breakdown.map(({key,label,count,qualified}) => `
         <button class="intent" type="button" data-intent="${key}" aria-description="${Math.round(100 * count / pool.length)}% of signals · ${qualified} qualified">
-          <span>${label}</span><span class="bar"><i style="width:${100 * count / breakdown[0].count}%"></i></span><strong>${count}</strong>
+          <span>${label}</span><span class="bar"><i style="width:${100 * count / breakdown[0].count}%"><b style="width:${100 * qualified / count}%"></b></i></span><strong>${count}</strong>
         </button>`).join("") || '<p class="chart-empty">No intent data</p>';
     }
 
@@ -317,11 +326,27 @@
       renderReport();
     }
 
+    function chartBars() {
+      return new Map([...$("panel-overview").querySelectorAll(".bar i, .bar b, .segment-track span")].map(bar => {
+        const {intent, source, segmentFilter} = bar.closest("button").dataset;
+        return [JSON.stringify([intent, source, segmentFilter, bar.tagName]), bar];
+      }));
+    }
+
     function renderReport() {
+      const previous = chartBars();
       const records = reportRows();
       const statusRows = reportRows("status");
       renderMetrics(statusRows);
       renderAnalytics(records, statusRows);
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        for (const [key, bar] of chartBars()) {
+          const width = previous.get(key)?.style.width || "0%";
+          if (width !== bar.style.width) {
+            bar.animate([{width}, {width:bar.style.width}], {duration:460, easing:"cubic-bezier(.2,.8,.2,1)"});
+          }
+        }
+      }
       $("selection").hidden = filters.size === 0;
       $("selection-label").textContent = [...filters].map(([key,value]) => key === "intent" ? intentLabels[value] : value).join(" · ");
       $("preview-selection").textContent = `Preview ${records.length}`;
@@ -408,8 +433,8 @@
       }).join("");
       $("activity-chart").innerHTML = days.length
         ? `<svg class="activity-svg" viewBox="0 0 ${width} ${height}" role="group" aria-label="Daily lead activity from ${escapeHtml(days[0][0])} to ${escapeHtml(days[days.length - 1][0])}">
-            <defs><linearGradient id="activity-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="var(--data)" stop-opacity=".18"/><stop offset="100%" stop-color="var(--data)" stop-opacity="0"/></linearGradient></defs>
-            ${grid}<path class="activity-area" d="${areaPath}"/><path class="activity-line" d="${linePath}"/>
+            <defs><linearGradient id="activity-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="var(--activity)" stop-opacity=".28"/><stop offset="100%" stop-color="var(--activity)" stop-opacity="0"/></linearGradient></defs>
+            ${grid}<path class="activity-area" d="${areaPath}"/><path class="activity-line" pathLength="1" d="${linePath}"/>
             ${points.map(([pointX, pointY], index) => `<g role="button" tabindex="0" data-activity-date="${escapeHtml(days[index][0])}" aria-label="${escapeHtml(shortDate(days[index][0]))} · ${days[index][1]} ${days[index][1] === 1 ? "signal" : "signals"}">
               <line class="activity-guide" x1="${pointX}" x2="${pointX}" y1="${pointY}" y2="${height-bottom}"/>
               <circle class="activity-point" cx="${pointX}" cy="${pointY}" r="4"/>
@@ -430,7 +455,8 @@
         const length = item.count / statusRows.length * circumference;
         const start = offset;
         offset += length;
-        return `<g class="donut-slice" role="button" tabindex="0" data-status-filter="${item.filter}" aria-label="Open ${item.name}: ${item.count}" style="--slice-color:${item.color}" transform="rotate(-90 80 80)"><circle cx="80" cy="80" r="58" stroke-dasharray="${length} ${circumference - length}" stroke-dashoffset="${-start}"/></g>`;
+        const gap = pipeline.length > 1 ? Math.min(3, length * .15) : 0;
+        return `<g class="donut-slice" role="button" tabindex="0" data-status-filter="${item.filter}" aria-label="Filter ${item.name}: ${item.count}" style="--slice-color:${item.color}" transform="rotate(-90 80 80)"><circle cx="80" cy="80" r="58" stroke-dasharray="${length - gap} ${circumference - length + gap}" stroke-dashoffset="${-start}"/></g>`;
       }).join("");
       const current = pipeline.find(item => item.filter === (stage || "Qualified"));
       const centerLabel = current?.name || stage || "Qualified";
@@ -589,10 +615,7 @@
         <blockquote class="evidence">${escapeHtml(item.text)}</blockquote>`).join("");
       const solutions = (row.solution_sources || []).map(source => `
         <p class="source-link"><a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.title)}</a> · ${escapeHtml(source.scope)}</p>`).join("");
-      const mascotPose = row.status === "Review required" || row.status === "Expired" ? "wrench"
-        : row.status === "Not relevant" ? "wave" : "result";
-      const mascotAlt = mascotPose === "wrench" ? "Danffy reviewing a lead"
-        : mascotPose === "wave" ? "Danffy guiding the lead review" : "Danffy highlighting a sales lead";
+      const mascot = danffy(row);
       const advice = recommendedAction(row);
 
       container.innerHTML = `
@@ -605,7 +628,7 @@
         </div>
         <div class="facts">${facts.map(([label, value]) => `<div class="fact"><span>${label}</span>${value}</div>`).join("")}</div>
         <section class="next-action" aria-label="Recommended next action">
-          <img class="mascot" src="./assets/danffy/danffy-${mascotPose}.png" alt="${escapeHtml(mascotAlt)}">
+          <img class="mascot" src="./assets/danffy/danffy-${mascot.pose}.png" alt="${mascot.alt}">
           <div class="recommendation-copy"><span class="recommendation-label">Danffy’s next step</span>
             <p>${escapeHtml(advice)}</p>
             <button class="button copy-action" type="button">Copy action</button>
