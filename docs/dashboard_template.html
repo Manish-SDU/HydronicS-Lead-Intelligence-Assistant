@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=8">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=9">
 </head>
 <body>
   <div class="app-shell">
@@ -191,6 +191,13 @@
   <script type="application/json" id="snapshot">__SNAPSHOT__</script>
   <script>
     const SNAP = JSON.parse(document.getElementById("snapshot").textContent);
+    // Text fields match :focus-visible even when clicked. Keep focus cues for navigation only.
+    document.addEventListener("pointerdown", () => document.documentElement.classList.add("pointer-focus"), true);
+    document.addEventListener("keydown", event => {
+      if (event.key === "Tab" || document.activeElement?.matches("[role=tab], input[type=radio]")) {
+        document.documentElement.classList.remove("pointer-focus");
+      }
+    }, true);
     let rows = SNAP.rows;
     let selected = "S-008";
     let leadPage = 0;
