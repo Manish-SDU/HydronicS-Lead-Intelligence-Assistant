@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=19">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=20">
 </head>
 <body>
   <div class="app-shell">
@@ -200,7 +200,28 @@
       <div class="assistant-nav">
         <button id="assistant-queue" type="button">Queue</button>
         <button id="assistant-report" type="button">Activity</button>
+        <button id="assistant-ask" type="button">Ask Danffy</button>
       </div>
+      <section id="ask-panel" hidden>
+        <div class="ask-heading">
+          <h2 id="ask-title"></h2>
+          <select id="ask-language" aria-label="Report language / Sprog">
+            <option value="en">English</option><option value="da">Dansk</option>
+          </select>
+        </div>
+        <form id="ask-form">
+          <input id="ask-query" type="search" maxlength="200" required autocomplete="off">
+          <button class="button primary" id="ask-submit"></button>
+        </form>
+        <div id="ask-choices"></div>
+        <p id="ask-message" role="status"></p>
+        <div id="ask-result" aria-live="polite" aria-atomic="true"></div>
+        <div class="ask-actions" hidden>
+          <button class="button" id="ask-save" type="button"></button>
+          <button class="button" id="ask-csv" type="button">CSV</button>
+          <button class="button" id="ask-print" type="button">PDF</button>
+        </div>
+      </section>
       <p id="assistant-note" role="status"></p>
       <div id="assistant-chart"></div>
       <div id="learning"></div>
@@ -408,9 +429,11 @@
           ${plan ? `<button class="button primary" type="button" id="review-next">Review plan</button>`
             : pick ? `<button class="button primary" type="button" data-followup-id="${escapeHtml(pick.id)}">View task</button>` : ""}
           <button class="button" type="button" id="open-learning">${examples ? `Learning · ${examples} ${examples === 1 ? "review" : "reviews"}` : "Try learning"}</button>
+          <button class="button" type="button" id="open-ask">Ask Danffy</button>
           </div>
         </div>`;
       $("open-learning").onclick = openLearning;
+      $("open-ask").onclick = openAsk;
       if (plan) $("review-next").onclick = () => openAssistant(pick);
       const known = records.filter(row => row.status === "Qualified" && row.value_eur != null);
       $("budget-summary").textContent = known.length
@@ -804,7 +827,7 @@
           <div class="recommendation-copy"><span class="recommendation-label">${row.workflow === "Completed" ? "Completed task" : row.workflow === "Linked" ? "Confirmed duplicate" : row.approval === "Rejected" ? "Rejected plan" : openTask(row) ? "Approved next step" : "Danffy’s next step"}</span>
             <p>${escapeHtml(advice)}</p>
             <div class="task-actions">
-              ${taskAction && (container === $("detail") || !$("assistant").open) ? `<button class="button primary task-action" type="button">${taskAction}</button>` : ""}
+              ${taskAction && (container === $("detail") || !$("assistant").open || asking) ? `<button class="button primary task-action" type="button">${taskAction}</button>` : ""}
               <button class="button copy-action" type="button">${row.approved_draft ? "Copy draft" : "Copy action"}</button>
             </div>
             <div class="copy-status" role="status" aria-live="polite"></div>
@@ -924,6 +947,7 @@
     let activePlan = null;
     let reviewingSince = 0;
     let showingActivity = false;
+    let asking = false;
     let queueRank = null;
 
     function planFor(row) {
@@ -1152,6 +1176,19 @@
     }
 
     function drawAssistant() {
+      $("assistant-ask").setAttribute("aria-pressed", String(asking));
+      $("assistant-queue").setAttribute("aria-pressed", String(!asking && !showingActivity));
+      $("assistant-report").setAttribute("aria-pressed", String(!asking && showingActivity));
+      $("ask-panel").hidden = !asking;
+      for (const id of ["assistant-chart","learning","assistant-content","assistant-note"]) $(id).hidden = asking;
+      $("assistant").scrollTop = 0;
+      $("assistant-storage").textContent = storageError || (sourceRows === SNAP.rows
+        ? "Local only · No auto-send" : "Session only · No auto-send");
+      if (asking) {
+        $("assistant-pose").innerHTML = mascotArt({status:"Qualified"});
+        drawAsk();
+        return;
+      }
       const all = plans();
       const outstanding = all.filter(plan => !decisions.has(plan.row.id));
       if (!outstanding.some(plan => plan.rank === queueRank)) queueRank = null;
@@ -1159,14 +1196,9 @@
       drawAssistantChart(outstanding, all.length);
       const content = $("assistant-content");
       $("assistant-queue").textContent = "Queue";
-      $("assistant-queue").setAttribute("aria-pressed", String(!showingActivity));
-      $("assistant-report").setAttribute("aria-pressed", String(showingActivity));
-      $("assistant-storage").textContent = storageError || (sourceRows === SNAP.rows
-        ? "Local only · No auto-send" : "Session only · No auto-send");
       activePlan = pending.find(plan => plan.row.id === activePlan?.row.id) || pending[0];
       drawLearning();
       $("assistant-pose").innerHTML = mascotArt(showingActivity ? null : activePlan?.row);
-      $("assistant").scrollTop = 0;
       if (showingActivity) {
         const latest = item => item.transitions?.at(-1) ?? item.time;
         const history = [...decisions.values()].sort((a,b) => latest(b) - latest(a));
@@ -1259,13 +1291,19 @@
       }
     }
 
-    function openAssistant(row = null, activity = false) {
+    function openAssistant(row = null, activity = false, ask = false) {
+      if (!ask && location.hash === "#ask-danffy") history.replaceState(null, "", location.pathname + location.search);
+      asking = ask;
       showingActivity = activity;
       activePlan = row ? planFor(row) : null;
       queueRank = null;
       $("assistant-note").textContent = "";
       drawAssistant();
-      $("assistant").showModal();
+      if (!$("assistant").open) $("assistant").showModal();
+    }
+    function openAsk() {
+      if (location.hash !== "#ask-danffy") history.replaceState(null, "", "#ask-danffy");
+      openAssistant(null, false, true);
     }
     function openLearning() {
       if (location.hash !== "#danffy-learning") history.replaceState(null, "", "#danffy-learning");
@@ -1274,10 +1312,11 @@
       $("learning").querySelector("details").open = true;
     }
     $("assistant").onclose = () => {
-      if (location.hash === "#danffy-learning") history.replaceState(null, "", location.pathname + location.search);
+      if (["#danffy-learning","#ask-danffy"].includes(location.hash)) history.replaceState(null, "", location.pathname + location.search);
     };
     window.addEventListener("hashchange", () => {
       if (location.hash === "#danffy-learning") openLearning();
+      if (location.hash === "#ask-danffy") openAsk();
     });
     $("danffy-launch").onclick = () => openAssistant();
     $("assistant-close").onclick = () => $("assistant").close();
@@ -1287,8 +1326,209 @@
         $("assistant").close();
       }
     };
-    $("assistant-queue").onclick = () => { showingActivity = false; drawAssistant(); };
-    $("assistant-report").onclick = () => { showingActivity = true; drawAssistant(); };
+    function selectAssistantView(activity, ask) {
+      if (ask) history.replaceState(null, "", "#ask-danffy");
+      else if (location.hash === "#ask-danffy") history.replaceState(null, "", location.pathname + location.search);
+      asking = ask;
+      showingActivity = activity;
+      drawAssistant();
+    }
+    $("assistant-queue").onclick = () => selectAssistantView(false, false);
+    $("assistant-report").onclick = () => selectAssistantView(true, false);
+    $("assistant-ask").onclick = () => selectAssistantView(false, true);
+
+    const askReports = [
+      ["attention","Needs attention","Kræver handling",/attention|needs? review|risks?|opmærksomhed|handling|gennemgang/i],
+      ["loss","Pipeline gaps","Huller i pipeline",/losing|loss|lost|reject|disqualif|gaps?|taber|mister|afvis|fravalg/i],
+      ["team","Workload","Arbejdsbyrde",/workload|pending work|tasks?|busiest|owners?|team|travlt|arbejds|opgaver|ansvarlig/i],
+      ["week","Next 7 days","Næste 7 dage",/this week|next (seven|7) days|denne uge|næste (syv|7) dage/i],
+      ["markets","Compare markets","Sammenlign markeder",/market|segment|district energy|commercial building|marked|fjernvarme|erhvervsbyg/i],
+      ["budget","Top budgets","Største budgetter",/budget|value|valuable|worth|biggest|largest|værdi|største/i],
+      ["due","Deadlines","Frister",/deadline|prioriti|urgent|due|frist|prioriter|haster/i]
+    ];
+    const askKey = "hydronics.lead-desk.saved-reports.v1";
+    let reportId = "budget";
+    let savedReports = [];
+    let reportError = "";
+    try {
+      const saved = JSON.parse(localStorage.getItem(askKey) || "[]");
+      if (!Array.isArray(saved)) throw new Error("Invalid saved reports");
+      savedReports = saved.filter(id => askReports.some(report => report[0] === id));
+    } catch (error) {
+      reportError = error.message;
+    }
+
+    function askText(en, da) {
+      return $("ask-language").value === "da" ? da : en;
+    }
+
+    function reportData(id) {
+      const t = askText;
+      const qualified = rows.filter(row => row.status === "Qualified");
+      const active = relevantRows();
+      const sum = list => list.reduce((total,row) => total + row.value_eur, 0);
+      const count = (label,records) => ({label,records,value:records.length});
+      const group = (records, label) => {
+        const groups = new Map();
+        for (const row of records) {
+          const key = label(row);
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(row);
+        }
+        return [...groups].map(([key,list]) => count(key,list)).sort((a,b) => b.value - a.value);
+      };
+      const name = row => row.organisation || row.id;
+      const market = row => row.segment === "Not relevant" || !row.segment ? t("Unclassified","Uklassificeret") : row.segment;
+      if (id === "budget") {
+        const records = qualified.filter(row => row.value_eur != null).sort((a,b) => b.value_eur - a.value_eur);
+        return {records, subtitle:t("Qualified projects · disclosed budgets, not revenue","Kvalificerede projekter · kendte budgetter, ikke omsætning"),
+          metrics:[[t("Project budgets","Projektbudgetter"),records.length ? budget(sum(records)) : "—"],[t("With budget","Med budget"),`${records.length} / ${qualified.length}`]],
+          bars:records.map(row => ({label:name(row),records:[row],value:row.value_eur,display:budget(row.value_eur)}))};
+      }
+      if (id === "team") {
+        const records = rows.filter(row => openTask(row) || row.workflow === "Pending");
+        const tasks = records.filter(openTask).length;
+        const bars = group(records,row => row.owner || t("Unassigned","Ikke tildelt"));
+        for (const bar of bars) {
+          const open = bar.records.filter(openTask).length;
+          bar.detail = t(`${open} tasks · ${bar.value-open} pending`,`${open} opgaver · ${bar.value-open} afventer`);
+        }
+        return {records,bars,subtitle:t("Open work by owner","Åbent arbejde pr. ansvarlig"),
+          metrics:[[t("Open tasks","Åbne opgaver"),tasks],[t("Pending reviews","Afventer vurdering"),records.length-tasks]]};
+      }
+      if (id === "markets") {
+        const records = rows.filter(row => row.segment && row.segment !== "Not relevant");
+        const bars = group(records,market);
+        for (const bar of bars) {
+          const projects = bar.records.filter(row => row.status === "Qualified");
+          const known = projects.filter(row => row.value_eur != null);
+          bar.value = Math.round(100 * projects.length / bar.records.length);
+          bar.display = `${bar.value}%`;
+          bar.detail = `${projects.length} / ${bar.records.length} · ${known.length ? budget(sum(known)) : t("No budget","Intet budget")}`;
+        }
+        return {records,bars,scale:100,subtitle:t("Qualified / signals · disclosed qualified budgets","Kvalificerede / signaler · kendte budgetter for kvalificerede"),
+          metrics:[[t("Market signals","Markedssignaler"),records.length],[t("Qualified","Kvalificerede"),countsFor("Qualified",records)]]};
+      }
+      if (id === "attention") {
+        const records = active.filter(row => (row.workflow === "Pending" || openTask(row)) &&
+          (row.status === "Review required" || !row.owner || row.deadline_unclear || (row.days_remaining != null && row.days_remaining >= 0 && row.days_remaining <= 14)));
+        return {records,bars:group(records,market),subtitle:t("Review, missing owner, unclear date or due within 14 days","Gennemgang, manglende ejer, uklar dato eller frist inden for 14 dage"),
+          metrics:[[t("Open issues","Åbne sager"),records.length],[t("Unassigned","Ikke tildelt"),records.filter(row => !row.owner).length]]};
+      }
+      if (id === "loss") {
+        const rejected = rows.filter(row => row.workflow === "Rejected");
+        const excluded = rows.filter(row => ["Expired","Not relevant","Duplicate"].includes(row.status) && row.workflow !== "Rejected");
+        const bars = [count(t("Rejected plans","Afviste planer"),rejected),
+          ...[["Expired","Udløbet"],["Not relevant","Ikke relevant"],["Duplicate","Dublet"]].map(([en,da]) =>
+            count(t(en,da),excluded.filter(row => row.status === en)))];
+        return {records:[...rejected,...excluded],bars,subtitle:t("Rejections and exclusions, not confirmed lost sales. Each signal counted once.","Afvisninger og fravalg, ikke tabte salg. Hvert signal tælles én gang."),
+          metrics:[[t("Rejected plans","Afviste planer"),rejected.length],[t("Other exclusions","Andre fravalg"),excluded.length]]};
+      }
+      const records = qualified.filter(row => row.deadline && row.days_remaining != null && row.days_remaining >= 0 &&
+        (row.workflow === "Pending" || openTask(row))).sort((a,b) => a.days_remaining - b.days_remaining);
+      const date = rows[0]?.reference_date;
+      if (id === "week") {
+        const due = records.filter(row => row.days_remaining < 7);
+        const checks = active.filter(row => row.status === "Review required" && (row.workflow === "Pending" || openTask(row)));
+        const tasks = active.filter(row => openTask(row) && !due.includes(row) && !checks.includes(row));
+        return {records:[...due,...checks,...tasks],subtitle:`${t("From","Fra")} ${date || "—"} · ${t("Deadlines first, then open work","Frister først, derefter åbent arbejde")}`,
+          metrics:[[t("Due in 7 days","Frist inden 7 dage"),due.length],[t("Open checks","Åbne tjek"),checks.length]],
+          bars:[count(t("Qualified deadlines","Kvalificerede frister"),due),count(t("Check scope or owner","Tjek omfang eller ejer"),checks),count(t("Other open tasks","Andre åbne opgaver"),tasks)]};
+      }
+      return {records,subtitle:`${t("Open qualified deadlines","Åbne frister for kvalificerede leads")} · ${t("From","Fra")} ${date || "—"}`,
+        metrics:[[t("Due","Frister"),records.length],[t("Within 14 days","Inden for 14 dage"),records.filter(row => row.days_remaining <= 14).length]],
+        bars:records.map(row => ({label:name(row),records:[row],detail:row.deadline,value:row.days_remaining,
+          display:`${row.days_remaining} ${t("days","dage")}`,urgent:row.days_remaining <= 14}))};
+    }
+
+    function intakeTrend(records) {
+      const dates = records.map(row => row.received).filter(date => date && Number.isFinite(Date.parse(date))).sort();
+      if (dates.length < 2 || dates[0] === dates.at(-1)) return "";
+      const start = Date.parse(dates[0]);
+      const span = Date.parse(dates.at(-1)) - start + 86400000;
+      const bins = Array(Math.min(12, Math.max(2,Math.round(span / 86400000)))).fill(0);
+      for (const date of dates) bins[Math.floor((Date.parse(date)-start) / span * bins.length)]++;
+      const max = Math.max(...bins);
+      const points = bins.map((value,index) => `${index*100/(bins.length-1)},${24-22*value/max}`).join(" ");
+      return `<div class="ask-trend"><small>${askText("Signals received","Modtagne signaler")}<br>${escapeHtml(dates[0])} – ${escapeHtml(dates.at(-1))}</small>
+        <svg viewBox="0 0 100 26" role="img" aria-label="${bins.join(", ")}"><polyline points="${points}"/></svg></div>`;
+    }
+
+    function drawAsk() {
+      const t = askText;
+      const panel = $("ask-panel");
+      panel.lang = $("ask-language").value;
+      $("ask-title").textContent = t("Ask Danffy","Spørg Danffy");
+      $("ask-query").placeholder = t("Who has the most pending work?","Hvem har mest travlt?");
+      $("ask-query").setAttribute("aria-label",t("Report question","Spørgsmål til rapport"));
+      $("ask-submit").textContent = t("Ask","Spørg");
+      const choices = [...askReports].sort(([a],[b]) => Number(savedReports.includes(b)) - Number(savedReports.includes(a)));
+      $("ask-choices").innerHTML = choices.map(([id,en,da]) =>
+        `<button type="button" data-report="${id}" aria-pressed="${id === reportId}">${savedReports.includes(id) ? "★ " : ""}${t(en,da)}</button>`).join("");
+      const result = $("ask-result");
+      const actions = panel.querySelector(".ask-actions");
+      const report = askReports.find(([id]) => id === reportId);
+      actions.hidden = !report;
+      if (!report) {
+        result.replaceChildren();
+        $("ask-message").textContent = t("I couldn't match that question. Choose a report above.","Vælg en af rapporterne ovenfor. Jeg genkendte ikke spørgsmålet.");
+        return;
+      }
+      $("ask-message").textContent = reportError ? `${t("Saved reports unavailable","Gemte rapporter er utilgængelige")}: ${reportError}` : "";
+      const {records,bars,metrics,subtitle,scale} = reportData(reportId);
+      const max = scale || bars.reduce((high,bar) => Math.max(high,bar.value),1);
+      result.innerHTML = `<span class="kicker">${t("All signals","Alle signaler")} · ${rows.length}</span>
+        <h3>${t(report[1],report[2])}</h3><small>${escapeHtml(subtitle)}</small>
+        <div class="assistant-stats">${metrics.map(([label,value]) => `<div><strong>${value}</strong>${label}</div>`).join("")}</div>
+        ${intakeTrend(records)}
+        ${bars.map(bar => `<button class="ask-bar${bar.urgent ? " urgent" : ""}" type="button" ${bar.records.length ? "" : "disabled"}>
+          <span>${escapeHtml(bar.label)}</span><strong>${escapeHtml(bar.display ?? bar.value)}</strong>
+          ${bar.detail ? `<small>${escapeHtml(bar.detail)}</small>` : ""}
+          <i><b style="width:${100 * bar.value/max}%"></b></i></button>`).join("")}
+        ${records.length ? "" : `<p>${t("No matching records.","Ingen matchende poster.")}</p>`}`;
+      result.querySelectorAll(".ask-bar").forEach((button,index) => button.onclick = () => previewLeads(bars[index].records));
+      $("ask-save").textContent = savedReports.includes(reportId) ? t("★ Saved","★ Gemt") : t("Save report","Gem rapport");
+      $("ask-save").setAttribute("aria-pressed", String(savedReports.includes(reportId)));
+      $("ask-save").disabled = Boolean(reportError);
+      $("ask-csv").disabled = !records.length;
+      $("ask-csv").onclick = () => exportRecords(records, `danffy-${reportId}.csv`);
+      $("ask-print").onclick = () => window.print();
+    }
+
+    $("ask-language").onchange = drawAsk;
+    $("ask-choices").onclick = event => {
+      const button = event.target.closest("[data-report]");
+      if (!button) return;
+      $("ask-query").value = "";
+      reportId = button.dataset.report;
+      drawAsk();
+      $("ask-choices").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+    };
+    $("ask-form").onsubmit = event => {
+      event.preventDefault();
+      const question = $("ask-query").value.trim();
+      reportId = askReports.find(([,en,da,pattern]) => pattern.test(question) ||
+        [en,da].some(label => label.toLowerCase() === question.toLowerCase()))?.[0];
+      drawAsk();
+    };
+    $("ask-save").onclick = () => {
+      const next = savedReports.includes(reportId) ? savedReports.filter(id => id !== reportId) : [...savedReports,reportId];
+      try {
+        localStorage.setItem(askKey,JSON.stringify(next));
+        savedReports = next;
+      } catch (error) {
+        reportError = error.message;
+      }
+      drawAsk();
+    };
+    window.addEventListener("beforeprint", () => {
+      if (!asking || !$("assistant").open || !reportId || $("ask-printout")) return;
+      const copy = $("ask-result").cloneNode(true);
+      copy.id = "ask-printout";
+      copy.lang = $("ask-panel").lang;
+      document.body.append(copy);
+    });
+    window.addEventListener("afterprint", () => $("ask-printout")?.remove());
 
     function render(keepFilters = false) {
       const segments = [...new Set(rows.map(row => row.segment).filter(Boolean))].sort();
@@ -1348,16 +1588,20 @@
     }
 
     function exportLeads() {
+      const records = !$("panel-leads").hidden ? filteredRows() : !$("panel-overview").hidden ? reportRows()
+        : !$("panel-followups").hidden ? followupRows() : teamRows();
+      exportRecords(records);
+    }
+
+    function exportRecords(records, filename = "hydronics-leads.csv") {
       const fields = ["id", "organisation", "country", "city", "segment", "status", "score", "priority", "owner", "owner_email", "deadline", "value_eur", "source", "next_action", "approval", "approved_draft", "workflow", "completed_at", "linked_to"];
       const quote = value => {
         let text = String(value ?? "");
         if (/^[\s]*[=+\-@]/.test(text)) text = "'" + text;
         return `"${text.replaceAll('"', '""')}"`;
       };
-      const records = !$("panel-leads").hidden ? filteredRows() : !$("panel-overview").hidden ? reportRows()
-        : !$("panel-followups").hidden ? followupRows() : teamRows();
       const csv = ["\ufeff" + fields.map(quote).join(","), ...records.map(row => fields.map(field => quote(row[field])).join(","))].join("\r\n");
-      download("hydronics-leads.csv", csv, "text/csv");
+      download(filename, csv, "text/csv");
     }
 
     function showView(view) {
@@ -1553,6 +1797,7 @@
     restoreDecisions();
     applyDecisions();
     if (location.hash === "#danffy-learning") openLearning();
+    if (location.hash === "#ask-danffy") openAsk();
     if (isLocalApp) {
       fetch("/api/health").then(response => response.json()).then(health => {
         if (!health.live) return;
