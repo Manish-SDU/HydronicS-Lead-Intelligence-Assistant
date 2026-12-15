@@ -343,7 +343,7 @@ body:has(#panel-overview:not([hidden]) .selection:not([hidden])) #danffy-tip { d
 }
 #danffy-launch:hover { transform:translateY(-4px) scale(1.05); }
 #launcher-pose { display:block; }
-#pending-count { position:absolute; top:-12px; right:-3px; background:var(--ink); color:white; border:2px solid white; border-radius:18px; padding:3px 7px; font-weight:700; font-size:12px; }
+#pending-count { position:absolute; top:-12px; left:-3px; background:var(--ink); color:white; border:2px solid white; border-radius:18px; padding:3px 7px; font-weight:700; font-size:12px; }
 #assistant {
   position:fixed;
   inset:0 0 0 auto;

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=21">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=22">
 </head>
 <body>
   <div class="app-shell">
@@ -352,7 +352,7 @@
     }
 
     function danffy(row) {
-      if (!row || row.status === "Not relevant") return {pose:"wave", alt:"Danffy waving · no sales action"};
+      if (!row || row.status === "Not relevant") return {pose:"wave", alt:"Danffy waving with a question mark"};
       if (["Review required", "Expired", "Duplicate"].includes(row.status)) {
         return {pose:"wrench", alt:"Danffy with a wrench · check before outreach"};
       }
@@ -1066,7 +1066,6 @@
       $("danffy-dock").hidden = false;
       updateDanffyTip();
       $("danffy-launch").setAttribute("aria-label", `Open Danffy · ${pending.length} pending actions`);
-      $("launcher-pose").innerHTML = mascotArt(pending[0]?.row);
       $("pending-count").textContent = pending.length;
       $("pending-count").hidden = !pending.length;
       if ($("assistant").open) drawAssistant();
@@ -1328,6 +1327,7 @@
       if (location.hash === "#danffy-learning") openLearning();
       if (location.hash === "#ask-danffy") openAsk();
     });
+    $("launcher-pose").innerHTML = mascotArt();
     $("danffy-launch").onclick = () => openAssistant();
     $("assistant-close").onclick = () => $("assistant").close();
     $("assistant").onkeydown = event => {
