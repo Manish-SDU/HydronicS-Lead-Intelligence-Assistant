@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=20">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=21">
 </head>
 <body>
   <div class="app-shell">
@@ -184,10 +184,19 @@
   </div>
 
   <div id="workflow-notice" role="status"></div>
-  <button id="danffy-launch" type="button" aria-haspopup="dialog" aria-controls="assistant" hidden>
-    <span id="launcher-pose"></span>
-    <span id="pending-count"></span>
-  </button>
+  <div id="danffy-dock" hidden>
+    <div id="danffy-tip" hidden>
+      <button id="danffy-question" type="button" aria-haspopup="dialog" aria-controls="assistant">
+        <small id="tip-insight"></small>
+        <strong id="tip-question"></strong>
+      </button>
+      <button id="dismiss-tip" type="button" aria-label="Dismiss suggestion">×</button>
+    </div>
+    <button id="danffy-launch" type="button" aria-haspopup="dialog" aria-controls="assistant">
+      <span id="launcher-pose"></span>
+      <span id="pending-count"></span>
+    </button>
+  </div>
   <dialog id="assistant" aria-label="Danffy sales assistant" closedby="any">
     <div class="preview-tools">
       <div id="assistant-pose"></div>
@@ -1054,7 +1063,8 @@
       });
       render(keepFilters);
       const pending = plans().filter(plan => !decisions.has(plan.row.id));
-      $("danffy-launch").hidden = false;
+      $("danffy-dock").hidden = false;
+      updateDanffyTip();
       $("danffy-launch").setAttribute("aria-label", `Open Danffy · ${pending.length} pending actions`);
       $("launcher-pose").innerHTML = mascotArt(pending[0]?.row);
       $("pending-count").textContent = pending.length;
@@ -1495,7 +1505,58 @@
       $("ask-print").onclick = () => window.print();
     }
 
-    $("ask-language").onchange = drawAsk;
+    let tipDismissed = false;
+    function updateDanffyTip() {
+      const tip = $("danffy-tip");
+      const view = document.querySelector("[data-view-panel]:not([hidden])")?.dataset.viewPanel;
+      tip.hidden = true;
+      if (!view || tipDismissed) return;
+      const t = askText;
+      const options = {
+        overview:["due","attention","budget"],
+        leads:["budget","attention","markets"],
+        followups:["attention","due","team"],
+        team:["team","markets"]
+      };
+      for (const id of options[view]) {
+        const {records, metrics} = reportData(id);
+        if (!records.length) continue;
+        const first = records[0];
+        const prompts = {
+          due:[() => [first.value_eur != null && budget(first.value_eur),shortDate(first.deadline)].filter(Boolean).join(" · "),
+            t("Which project is due first?","Hvilket projekt har den næste frist?")],
+          attention:[() => t(`${records.length} open ${records.length === 1 ? "issue" : "issues"}`,`${records.length} åbne sager`),
+            t("What needs attention?","Hvad kræver opmærksomhed?")],
+          budget:[() => `${metrics[0][1]} · ${t("Project budgets","Projektbudgetter")}`,
+            t("Which budgets are largest?","Hvilke budgetter er størst?")],
+          team:[() => t(`${records.length} open ${records.length === 1 ? "item" : "items"}`,`${records.length} åbne sager`),
+            t("Who’s busiest?","Hvem har mest travlt?")],
+          markets:[() => t(`${records.length} market signals`,`${records.length} markedssignaler`),
+            t("How do the markets compare?","Hvordan klarer markederne sig?")]
+        };
+        const [insight, question] = prompts[id];
+        $("tip-insight").textContent = insight();
+        $("tip-question").textContent = question;
+        $("dismiss-tip").setAttribute("aria-label",t("Dismiss suggestion","Skjul forslag"));
+        tip.lang = $("ask-language").value;
+        tip.hidden = false;
+        $("danffy-question").onclick = () => {
+          reportId = id;
+          $("ask-query").value = "";
+          openAsk();
+        };
+        break;
+      }
+    }
+    window.addEventListener("scroll", () => {
+      $("danffy-dock").classList.toggle("scrolled", window.scrollY > 64);
+    }, {passive:true});
+    $("dismiss-tip").onclick = () => {
+      tipDismissed = true;
+      $("danffy-tip").hidden = true;
+      $("danffy-launch").focus({preventScroll:true});
+    };
+    $("ask-language").onchange = () => { drawAsk(); updateDanffyTip(); };
     $("ask-choices").onclick = event => {
       const button = event.target.closest("[data-report]");
       if (!button) return;
@@ -1623,6 +1684,7 @@
       document.querySelectorAll("[data-view-panel]").forEach(panel => {
         panel.hidden = panel.dataset.viewPanel !== view;
       });
+      updateDanffyTip();
       document.querySelectorAll("[data-view-tab]").forEach(tab => {
         const selectedTab = tab.dataset.viewTab === view;
         tab.setAttribute("aria-selected", String(selectedTab));
