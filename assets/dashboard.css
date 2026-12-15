@@ -833,9 +833,9 @@ select:hover { border-color:#aaaab1; }
 .history-entry summary span, .history-entry small { overflow-wrap:anywhere; }
 #assistant .history-entry:has(.email-action) summary { padding-right:78px; }
 .history-entry > .email-action { position:absolute; right:0; top:8px; }
-.email-action { display:inline-flex; align-items:center; gap:5px; padding:0 8px; min-height:30px; border-radius:9px; font-size:12px; font-weight:600; text-decoration:none; color:var(--activity); background:var(--surface-muted); }
+.email-action { display:inline-flex; align-items:center; gap:5px; padding:0 8px; min-height:30px; border-radius:9px; font-size:12px; font-weight:600; text-decoration:none; color:white; background:var(--brand); }
 .email-action svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.5; }
-.email-action:hover, .email-action:focus-visible { background:var(--activity); color:white; }
+.email-action:hover, .email-action:focus-visible { background:var(--brand-dark); }
 .disclosure summary { display:flex; align-items:center; justify-content:space-between; padding:16px 0; list-style:none; font-weight:600; }
 .disclosure summary::-webkit-details-marker { display:none; }
 .disclosure summary::after { content:""; width:7px; height:7px; margin-right:6px; border:solid var(--muted); border-width:0 1.5px 1.5px 0; transform:rotate(45deg); transition:transform .16s; }
