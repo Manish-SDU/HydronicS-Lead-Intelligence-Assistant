@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=23">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=24">
 </head>
 <body>
   <div class="app-shell">
@@ -836,6 +836,16 @@
       container.querySelector(".disclosure").before(panel);
     }
 
+    function emailAction(row) {
+      if (row.workflow !== "Ready to send" || !row.approved_draft || !row.outreach_allowed) return "";
+      const subject = `HydronicS project follow-up: ${row.organisation || row.id}`.replace(/[\r\n]+/g, " ");
+      const body = row.approved_draft.replace(/\r?\n/g, "\r\n");
+      return `<div class="email-action">
+        <a class="button primary" href="mailto:?subject=${encodeURIComponent(subject)}&amp;body=${encodeURIComponent(body)}">Open in email app ↗</a>
+        <small>Add the customer’s address, review and send. Then mark complete here.</small>
+      </div>`;
+    }
+
     function renderDetail(row, container = $("detail")) {
       if (!row) {
         container.innerHTML = '<p class="empty-state">Choose a lead to see its next step.</p>';
@@ -881,6 +891,7 @@
           ${mascotArt(row)}
           <div class="recommendation-copy"><span class="recommendation-label">${row.workflow === "Completed" ? "Completed task" : row.workflow === "Linked" ? "Confirmed duplicate" : row.approval === "Rejected" ? "Rejected plan" : openTask(row) ? "Approved next step" : "Danffy’s next step"}</span>
             <p>${escapeHtml(advice)}</p>
+            ${emailAction(row)}
             <div class="task-actions">
               ${taskAction && (container === $("detail") || !$("assistant").open || asking) ? `<button class="button primary task-action" type="button">${taskAction}</button>` : ""}
               <button class="button copy-action" type="button">${row.approved_draft ? "Copy draft" : "Copy action"}</button>
@@ -1272,7 +1283,8 @@
               <p>${escapeHtml(item.owner || "Unassigned")} · ${escapeHtml(item.action)}</p>
               ${item.draft ? `<p class="evidence">${escapeHtml(item.draft)}</p><button class="button" data-copy="${index}">Copy draft</button>` : ""}
               ${openTask(row) || row.workflow === "Completed" ? `<button class="button" data-task="${index}">${openTask(row) ? "Mark complete" : "Reopen task"}</button>` : ""}
-              <button class="button" data-undo="${index}">Undo decision</button></details>`;
+              <button class="button" data-undo="${index}">Undo decision</button></details>
+              ${emailAction(row)}`;
           }).join("")}`;
         content.querySelectorAll("[data-undo]").forEach(button => button.onclick = () => saveDecision(history[button.dataset.undo].id, null));
         content.querySelectorAll("[data-task]").forEach(button => button.onclick = () => toggleTask(history[button.dataset.task].id));
@@ -1501,14 +1513,38 @@
     function intakeTrend(records) {
       const dates = records.map(row => row.received).filter(date => date && Number.isFinite(Date.parse(date))).sort();
       if (dates.length < 2 || dates[0] === dates.at(-1)) return "";
+      const day = 86400000;
       const start = Date.parse(dates[0]);
-      const span = Date.parse(dates.at(-1)) - start + 86400000;
-      const bins = Array(Math.min(12, Math.max(2,Math.round(span / 86400000)))).fill(0);
-      for (const date of dates) bins[Math.floor((Date.parse(date)-start) / span * bins.length)]++;
-      const max = Math.max(...bins);
-      const points = bins.map((value,index) => `${index*100/(bins.length-1)},${24-22*value/max}`).join(" ");
-      return `<div class="ask-trend"><small>${askText("Signals received","Modtagne signaler")}<br>${escapeHtml(dates[0])} – ${escapeHtml(dates.at(-1))}</small>
-        <svg viewBox="0 0 100 26" role="img" aria-label="${bins.join(", ")}"><polyline points="${points}"/></svg></div>`;
+      const days = (Date.parse(dates.at(-1)) - start) / day + 1;
+      const interval = days >= 14 && days <= 28 ? 7 : Math.ceil(days / 4);
+      const bins = Array(Math.ceil(days / interval)).fill(0);
+      for (const date of dates) bins[Math.floor((Date.parse(date)-start) / day / interval)]++;
+      const format = new Intl.DateTimeFormat(askText("en-GB","da-DK"), {day:"numeric",month:"short",timeZone:"UTC"});
+      const label = offset => format.format(start + offset * day);
+      const step = Math.ceil(Math.max(...bins) / 3);
+      const ticks = Math.ceil(Math.max(...bins) / step);
+      const y = count => 100 - 78 * count / (ticks * step);
+      const slot = 256 / bins.length;
+      const title = askText("Signals received","Modtagne signaler");
+      const periods = bins.map((value,i) => {
+        const first = i * interval;
+        const last = Math.min(days - 1, first + interval - 1);
+        return {value,from:label(first),to:first === last ? "" : label(last)};
+      });
+      const description = periods.map(({from,to,value}) => `${from}${to ? ` – ${to}` : ""}: ${value}`).join("; ");
+      return `<div class="ask-trend">
+        <strong>${title} · ${dates.length}</strong>
+        <small>${escapeHtml(dates[0])} – ${escapeHtml(dates.at(-1))}</small>
+        <svg viewBox="0 0 286 142" role="img" aria-label="${title}: ${description}">
+          ${Array.from({length:ticks+1},(_,i) => `<line x1="26" x2="282" y1="${y(i*step)}" y2="${y(i*step)}"/>
+            <text x="21" y="${y(i*step)+4}" text-anchor="end">${i*step}</text>`).join("")}
+          <path d="M26 22V100H282"/>
+          ${periods.map(({from,to,value},i) => `<g transform="translate(${26+slot*(i+.5)} 0)" text-anchor="middle">
+            <rect x="-16" width="32" y="${y(value)}" height="${100-y(value)}" rx="4"/>
+            <text class="trend-count" y="${y(value)-6}">${value}</text>
+            <text y="117">${from}${to ? " –" : ""}</text><text y="131">${to}</text>
+          </g>`).join("")}
+        </svg></div>`;
     }
 
     let aiWorker = null;
