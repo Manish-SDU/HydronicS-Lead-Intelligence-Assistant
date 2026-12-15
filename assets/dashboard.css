@@ -376,6 +376,15 @@ body:has(#panel-overview:not([hidden]) .selection:not([hidden])) #danffy-tip { d
 #ai-status, #ai-warning { margin-top:4px; line-height:1.4; }
 #assistant #ai-status.urgent { color:var(--brand-dark); }
 #ai-progress { width:100%; grid-column:1 / -1; accent-color:var(--qualified-mark); }
+#ai-model { grid-column:1 / -1; min-width:0; }
+.plan-ai, #queue-insights:not(:empty) { padding:10px 12px; margin-bottom:8px; border-radius:12px; background:var(--surface-muted); font-size:13px; }
+#assistant #queue-insights summary { padding:0; gap:10px; }
+#queue-insights summary::after { flex-shrink:0; }
+.plan-ai .plan-buttons { flex-wrap:wrap; padding:0; }
+.plan-ai button, #queue-insights button { background:var(--surface); color:var(--activity); border:1px solid var(--line); border-radius:9px; padding:7px 9px; font-size:13px; font-weight:600; }
+#queue-insights button { display:block; width:100%; text-align:left; }
+.plan-ai small:not(:empty), #queue-insights button, #queue-insights small, .priority-note, #plan-use { margin-top:8px; }
+#plan-ai-text { white-space:pre-wrap; line-height:1.5; }
 #ai-reply { background:var(--qualified-bg); }
 #ai-source { margin-top:6px; font-size:12px; font-weight:600; color:var(--qualified); }
 #ai-answer { margin:8px 0; line-height:1.5; white-space:pre-wrap; }
