@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=24">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=25">
 </head>
 <body>
   <div class="app-shell">
@@ -836,14 +836,28 @@
       container.querySelector(".disclosure").before(panel);
     }
 
+    const demoRecipients = {
+      "S-003":"projects@harbourline.example",
+      "S-007":"projects@murtal.example",
+      "S-015":"projects@vastkust.example",
+      "S-021":"projects@maasstad.example",
+      "S-025":"projects@fyrislund.example",
+      "S-027":"projects@limmat.example"
+    };
+
+    function draftRecipient(row) {
+      return row.contact_email || (SNAP.rows.includes(row) ? demoRecipients[row.id] : "") || "";
+    }
+
     function emailAction(row) {
       if (row.workflow !== "Ready to send" || !row.approved_draft || !row.outreach_allowed) return "";
       const subject = `HydronicS project follow-up: ${row.organisation || row.id}`.replace(/[\r\n]+/g, " ");
       const body = row.approved_draft.replace(/\r?\n/g, "\r\n");
-      return `<div class="email-action">
-        <a class="button primary" href="mailto:?subject=${encodeURIComponent(subject)}&amp;body=${encodeURIComponent(body)}">Open in email app ↗</a>
-        <small>Add the customer’s address, review and send. Then mark complete here.</small>
-      </div>`;
+      const to = encodeURIComponent(row.recipient).replace("%40","@");
+      const label = escapeHtml(`Open email to ${row.recipient}`);
+      return `<a class="email-action" title="${label}" aria-label="${label}"
+        href="mailto:${to}?subject=${encodeURIComponent(subject)}&amp;body=${encodeURIComponent(body)}">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="16" height="12" rx="2"/><path d="m3 5 7 5 7-5"/></svg>Email</a>`;
     }
 
     function renderDetail(row, container = $("detail")) {
@@ -891,8 +905,8 @@
           ${mascotArt(row)}
           <div class="recommendation-copy"><span class="recommendation-label">${row.workflow === "Completed" ? "Completed task" : row.workflow === "Linked" ? "Confirmed duplicate" : row.approval === "Rejected" ? "Rejected plan" : openTask(row) ? "Approved next step" : "Danffy’s next step"}</span>
             <p>${escapeHtml(advice)}</p>
-            ${emailAction(row)}
             <div class="task-actions">
+              ${emailAction(row)}
               ${taskAction && (container === $("detail") || !$("assistant").open || asking) ? `<button class="button primary task-action" type="button">${taskAction}</button>` : ""}
               <button class="button copy-action" type="button">${row.approved_draft ? "Copy draft" : "Copy action"}</button>
             </div>
@@ -1034,7 +1048,7 @@
         ? `Hello${row.organisation ? ` ${row.organisation} team` : ""},\n\n${row.intent === "direct" ? "Thank you for your enquiry." : "We would like to understand your project requirements."} Could we arrange a short discussion about ${topic}${row.city ? ` in ${row.city}` : ""} and your project timeline?\n\nBest regards,\nHydronicS team`
         : "";
       const title = !row.owner ? "Assign owner" : checks.length ? "Internal review" : due ? "Deadline follow-up" : draft ? "Prepare outreach" : "Plan follow-up";
-      return {row, title, action, draft, owner:row.owner || "", rank:due ? 0 : checks.length ? 1 : draft ? 2 : 3};
+      return {row, title, action, draft, recipient:draft ? draftRecipient(row) : "", owner:row.owner || "", rank:due ? 0 : checks.length ? 1 : draft ? 2 : 3};
     }
 
     const preferences = new Map();
@@ -1087,6 +1101,7 @@
           if (!row || item.source !== JSON.stringify(row)) continue;
           if (!["Approved","Rejected"].includes(item.state) ||
               ![item.owner,item.action,item.draft].every(value => typeof value === "string") ||
+              (item.recipient !== undefined && typeof item.recipient !== "string") ||
               !Number.isFinite(item.seconds) || !Number.isFinite(item.time) ||
               (item.transitions !== undefined && (!Array.isArray(item.transitions) ||
                 !item.transitions.every(time => Number.isFinite(time) && Math.abs(time) <= 8640000000000000)))) throw new Error("Invalid decision");
@@ -1117,7 +1132,7 @@
         return {...row, approval:item.state, owner:item.owner, owner_email:owners.get(item.owner) || "",
           workflow:completed ? "Completed" : item.draft ? "Ready to send" : "To do",
           completed_at:completed ? new Date(item.transitions.at(-1)).toISOString() : "",
-          next_action:item.action, approved_draft:item.draft};
+          next_action:item.action, approved_draft:item.draft, recipient:item.recipient || draftRecipient(row)};
       });
       render(keepFilters);
       const pending = plans().filter(plan => !decisions.has(plan.row.id));
@@ -1278,13 +1293,14 @@
           ${history.map((item,index) => {
             const row = rows.find(row => row.id === item.id);
             const events = [item.time, ...(item.transitions || [])];
-            return `<details class="disclosure"><summary><span>${escapeHtml(row.organisation || row.id)}<small>${escapeHtml(row.id)} · ${row.workflow} · ${escapeHtml(new Date(latest(item)).toLocaleString())}</small></span></summary>
+            const email = emailAction(row);
+            return `<div class="history-entry"><details class="disclosure"><summary><span>${escapeHtml(row.organisation || row.id)}<small>${escapeHtml(row.id)} · ${row.workflow} · ${escapeHtml(new Date(latest(item)).toLocaleString())}</small></span></summary>
               <ol class="task-history">${events.map((time,i) => `<li>${i ? (i % 2 ? "Completed" : "Reopened") : item.state + (item.edited ? " with edits" : "")} · ${escapeHtml(new Date(time).toLocaleString())}</li>`).join("")}</ol>
               <p>${escapeHtml(item.owner || "Unassigned")} · ${escapeHtml(item.action)}</p>
-              ${item.draft ? `<p class="evidence">${escapeHtml(item.draft)}</p><button class="button" data-copy="${index}">Copy draft</button>` : ""}
+              ${item.draft ? `<small>To: ${escapeHtml(row.recipient)}${row.recipient.endsWith(".example") ? " (demo)" : ""}</small><p class="evidence">${escapeHtml(item.draft)}</p><button class="button" data-copy="${index}">Copy draft</button>` : ""}
               ${openTask(row) || row.workflow === "Completed" ? `<button class="button" data-task="${index}">${openTask(row) ? "Mark complete" : "Reopen task"}</button>` : ""}
               <button class="button" data-undo="${index}">Undo decision</button></details>
-              ${emailAction(row)}`;
+              ${email}</div>`;
           }).join("")}`;
         content.querySelectorAll("[data-undo]").forEach(button => button.onclick = () => saveDecision(history[button.dataset.undo].id, null));
         content.querySelectorAll("[data-task]").forEach(button => button.onclick = () => toggleTask(history[button.dataset.task].id));
@@ -1317,7 +1333,9 @@
             `<option ${name === edits.owner ? "selected" : ""}>${escapeHtml(name)}</option>`).join("")}</select>`
             : `<input id="plan-owner" required pattern=".*\\S.*" value="${escapeHtml(edits.owner)}">`}</label>
           <label>Next step<textarea id="plan-action" required rows="3">${escapeHtml(edits.action)}</textarea></label>
-          ${draft ? `<details class="disclosure"><summary>Email draft</summary><textarea id="plan-draft" aria-label="Email draft" required rows="7">${escapeHtml(edits.draft)}</textarea></details>` : ""}
+          ${draft ? `<label>Customer email${activePlan.recipient.endsWith(".example") ? " · demo address, not deliverable" : ""}
+            <input id="plan-recipient" type="email" required autocomplete="off" placeholder="Customer email" value="${escapeHtml(edits.recipient)}"></label>
+            <details class="disclosure"><summary>Email draft</summary><textarea id="plan-draft" aria-label="Email draft" required rows="7">${escapeHtml(edits.draft)}</textarea></details>` : ""}
           <div class="plan-buttons"><button class="button primary" type="submit">${primary ? `Link to ${escapeHtml(primary.id)}` : draft ? "Approve draft" : "Create task"}</button>
           <button class="button" type="button" id="reject-plan">Reject</button></div>
         </form>`;
@@ -1328,7 +1346,8 @@
         $("plan-action").readOnly = true;
       }
       $("plan-form").oninput = () => planEdits.set(row.id, {
-        owner:$("plan-owner").value, action:$("plan-action").value, draft:$("plan-draft")?.value || ""
+        owner:$("plan-owner").value, action:$("plan-action").value, draft:$("plan-draft")?.value || "",
+        recipient:$("plan-recipient")?.value || ""
       });
       $("plan-picker").onchange = event => {
         activePlan = pending[event.target.value];
@@ -1341,6 +1360,7 @@
         const editedOwner = approved ? $("plan-owner").value.trim() : owner;
         const editedAction = approved ? $("plan-action").value.trim() : action;
         const editedDraft = approved ? $("plan-draft")?.value.trim() || "" : "";
+        const recipient = editedDraft ? $("plan-recipient").value.trim() : "";
         if (approved && (!editedAction || (draft && !editedDraft))) {
           $("assistant-note").textContent = "Enter a next step and complete any draft before approving.";
           return;
@@ -1348,7 +1368,7 @@
         saveDecision(row.id, {id:row.id, source:JSON.stringify(row), time:Date.now(),
           seconds:Math.round((performance.now() - reviewingSince) / 1000),
           state:approved ? "Approved" : "Rejected", owner:editedOwner, action:editedAction, draft:editedDraft,
-          edited:approved && (editedOwner !== owner || editedAction !== action || editedDraft !== draft)});
+          recipient, edited:approved && (editedOwner !== owner || editedAction !== action || editedDraft !== draft || recipient !== activePlan.recipient)});
       }
       $("plan-form").onsubmit = event => { event.preventDefault(); decide(true); };
       $("reject-plan").onclick = () => decide(false);
