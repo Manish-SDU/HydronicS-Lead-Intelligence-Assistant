@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=28">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=29">
 </head>
 <body>
   <div class="app-shell">
@@ -1608,7 +1608,7 @@
       const bins = Array(Math.ceil(days / interval)).fill(0);
       for (const date of dates) bins[Math.floor((Date.parse(date)-start) / day / interval)]++;
       const format = new Intl.DateTimeFormat(askText("en-GB","da-DK"), {day:"numeric",month:"short",timeZone:"UTC"});
-      const label = offset => format.format(start + offset * day);
+      const compact = new Intl.DateTimeFormat(askText("en-GB","da-DK"), {day:"numeric",month:"numeric",timeZone:"UTC"});
       const step = Math.ceil(Math.max(...bins) / 3);
       const ticks = Math.ceil(Math.max(...bins) / step);
       const y = count => 100 - 78 * count / (ticks * step);
@@ -1617,22 +1617,26 @@
       const periods = bins.map((value,i) => {
         const first = i * interval;
         const last = Math.min(days - 1, first + interval - 1);
-        return {value,from:label(first),to:first === last ? "" : label(last)};
+        const from = new Date(start + first * day);
+        const to = new Date(start + last * day);
+        const label = from.getUTCMonth() === to.getUTCMonth() && from.getUTCFullYear() === to.getUTCFullYear()
+          ? format.formatRange(from,to).replace(/\s*–\s*/g,"–") : `${compact.format(from)}–${compact.format(to)}`;
+        return {value,label};
       });
-      const description = periods.map(({from,to,value}) => `${from}${to ? ` – ${to}` : ""}: ${value}`).join("; ");
+      const description = periods.map(({label,value}) => `${label}: ${value}`).join("; ");
       const range = new Intl.DateTimeFormat(askText("en-GB","da-DK"), {
         day:"numeric",month:"short",year:"numeric",timeZone:"UTC"
       }).formatRange(start,Date.parse(dates.at(-1)));
       return `<div class="ask-trend">
         <div class="trend-heading"><span>${title} · ${dates.length}</span><small>${range}</small></div>
-        <svg viewBox="0 0 286 136" role="img" aria-label="${title}: ${description}">
+        <svg viewBox="0 0 286 124" role="img" aria-label="${title}: ${description}">
           ${Array.from({length:ticks+1},(_,i) => `<line x1="26" x2="282" y1="${y(i*step)}" y2="${y(i*step)}"/>
             <text x="21" y="${y(i*step)+4}" text-anchor="end">${i*step}</text>`).join("")}
           <path d="M26 22V100H282"/>
-          ${periods.map(({from,to,value},i) => `<g transform="translate(${26+slot*(i+.5)} 0)" text-anchor="middle">
+          ${periods.map(({label,value},i) => `<g transform="translate(${26+slot*(i+.5)} 0)" text-anchor="middle">
             <rect x="-7" width="14" y="${y(value)}" height="${100-y(value)}" rx="3"/>
             <text class="trend-count" y="${y(value)-6}">${value}</text>
-            <text y="117">${from}${to ? " –" : ""}</text><text y="131">${to}</text>
+            <text y="117">${label}</text>
           </g>`).join("")}
         </svg></div>`;
     }
