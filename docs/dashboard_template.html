@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=17">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=18">
 </head>
 <body>
   <div class="app-shell">
@@ -188,19 +188,6 @@
     <span id="launcher-pose"></span>
     <span id="pending-count"></span>
   </button>
-  <dialog id="plan-reason" aria-labelledby="reason-title" closedby="any">
-    <form method="dialog"><button class="button" autofocus>Close</button></form>
-    <span class="kicker">Why this lead?</span>
-    <h2 id="reason-title"></h2>
-    <p id="reason-order"></p>
-    <h3>Classification · <span id="reason-origin"></span></h3>
-    <p id="reason-evidence"></p>
-    <h3>How the optional LLM works</h3>
-    <p>In live mode, the local app sends the signal, product hints and a response format to the configured language model. It returns a market, fit, buying intent, review flag, explanation and source quotes.</p>
-    <p>The app checks the format and quotes against the original text. It can reuse validated results from cache. Separate rules calculate priority and assign the owner.</p>
-    <h3>What Danffy learns</h3>
-    <p id="reason-learning"></p>
-  </dialog>
   <dialog id="assistant" aria-label="Danffy sales assistant" closedby="any">
     <div class="preview-tools">
       <div id="assistant-pose"></div>
@@ -344,7 +331,11 @@
 
     function mascotArt(row) {
       const {pose, alt} = danffy(row);
-      return `<img class="danffy" src="./assets/danffy/danffy-${pose}.png" alt="${alt}">`;
+      const src = `./assets/danffy/danffy-${pose}.png`;
+      return `<span class="danffy" data-pose="${pose}">
+        <img src="${src}" alt="${alt}">
+        <img class="danffy-arm" src="${src}" alt="" aria-hidden="true">
+      </span>`;
     }
 
     const workflowStages = ["Pending", "To do", "Ready to send", "Completed", "Linked", "Rejected"];
@@ -398,20 +389,8 @@
           ${plan ? `<button class="button primary" type="button" id="review-next">Review plan</button>`
             : pick ? `<button class="button primary" type="button" data-followup-id="${escapeHtml(pick.id)}">View task</button>` : ""}
           <button class="button" type="button" id="open-learning">${examples ? `Learning · ${examples} ${examples === 1 ? "review" : "reviews"}` : "Try learning"}</button>
-          ${pick ? `<button type="button" id="why-lead" aria-haspopup="dialog">Why this lead?</button>` : ""}
           </div>
         </div>`;
-      if (pick) $("why-lead").onclick = () => {
-        $("reason-title").textContent = pick.organisation || pick.id;
-        $("reason-order").textContent = !plan ? "No plans are pending in this selection. This task is still open."
-          : plan.rank === 0 ? "This is the earliest pending qualified deadline in this selection. Deadlines come before other reviews."
-          : plan.rank === 1 ? "This plan needs an internal check before outreach. Checks come before drafts and follow-ups."
-          : "This is the next pending plan in this selection. Drafts come before follow-ups, then deadline, learned preferences and priority determine the order.";
-        $("reason-origin").textContent = pick.origin || "Origin unavailable";
-        $("reason-evidence").textContent = [pick.reason, pick.routing_reason].filter(Boolean).join(" ");
-        $("reason-learning").textContent = `${examples ? `Training examples: ${examples}.` : "No reviews learned yet."} A separate model in this browser uses approvals and rejections to reorder drafts and follow-ups by market, intent and source. It does not predict sales or change the lead score.`;
-        $("plan-reason").showModal();
-      };
       $("open-learning").onclick = openLearning;
       if (plan) $("review-next").onclick = () => openAssistant(pick);
       const known = records.filter(row => row.status === "Qualified" && row.value_eur != null);

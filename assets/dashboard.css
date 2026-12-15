@@ -171,13 +171,61 @@ h3 { font-size: 13px; line-height: 1.35; }
   gap:16px;
   background:linear-gradient(105deg,var(--surface-muted),var(--surface) 46%);
 }
-.danffy { display:block; width:100%; aspect-ratio:264 / 224; object-fit:contain; filter:drop-shadow(0 5px 4px #49221812); }
-.spotlight .danffy { max-height:235px; }
-.next-action .danffy { max-height:180px; }
+.danffy {
+  display:block;
+  position:relative;
+  width:100%;
+  margin:auto;
+  filter:drop-shadow(0 5px 4px #49221812);
+}
+.danffy img { display:block; width:100%; height:auto; pointer-events:none; }
+.danffy .danffy-arm { display:none; position:absolute; inset:0; }
+.spotlight .danffy { max-width:266px; }
+.next-action .danffy { max-width:204px; }
 @media screen and (prefers-reduced-motion:no-preference) {
-  #launcher-pose { animation:danffy-float 4s ease-in-out infinite; }
-  #danffy-launch:hover #launcher-pose { animation-play-state:paused; }
-  @keyframes danffy-float { 50% { transform:translateY(-3px); } }
+  /* The cuts follow transparent space and cross only the forearm at the pivot. */
+  .danffy[data-pose="result"] {
+    --arm:67% 0,100% 0,100% 67%,65.6% 67%,65.6% 52%,67% 48%;
+    --body:0 0,67% 0,67% 48%,66% 52%,66% 67%,100% 67%,100% 100%,0 100%;
+    --pivot:65.6% 59%;
+    --lift:-5deg;
+  }
+  .danffy[data-pose="wave"] {
+    --arm:0 0,17% 0,17% 29%,20% 29%,20% 43%,13% 51%,0 51%;
+    --body:17% 0,100% 0,100% 100%,0 100%,0 51%,12.5% 51%,20% 42.5%,20% 29%,17% 29%;
+    --pivot:16.6% 46.5%;
+    --lift:13deg;
+  }
+  .danffy[data-pose="wrench"] {
+    --arm:70% 26%,90% 26%,90% 66%,69% 66%,69% 49%;
+    --body:0 0,100% 0,100% 26%,70% 26%,69.5% 49%,69.5% 66%,100% 66%,100% 100%,0 100%;
+    --pivot:69% 57%;
+    --lift:-9deg;
+  }
+  :is(.spotlight, #launcher-pose) .danffy {
+    transform-origin:50% 96%;
+    animation:danffy-breathe 5s ease-in-out infinite;
+  }
+  #launcher-pose .danffy { animation-delay:-2s; }
+  :is(.spotlight, .next-action, #danffy-launch, #assistant-pose):is(:hover, :focus-within) .danffy {
+    animation-play-state:paused;
+  }
+  :is(.spotlight, .next-action, #danffy-launch, #assistant-pose):is(:hover, :focus-within) .danffy img:first-child {
+    clip-path:polygon(var(--body));
+  }
+  :is(.spotlight, .next-action, #danffy-launch, #assistant-pose):is(:hover, :focus-within) .danffy-arm {
+    display:block;
+    clip-path:polygon(var(--arm));
+    transform-origin:var(--pivot);
+    animation:danffy-gesture 1.15s ease-in-out;
+  }
+  @keyframes danffy-breathe {
+    50% { transform:translateY(-1%) rotate(.8deg); }
+  }
+  @keyframes danffy-gesture {
+    24%, 65% { transform:rotate(var(--lift)); }
+    44% { transform:rotate(calc(var(--lift) * -.35)); }
+  }
 }
 .spotlight .kicker { color:var(--data); }
 .spotlight-copy { overflow-wrap:anywhere; }
@@ -189,12 +237,6 @@ h3 { font-size: 13px; line-height: 1.35; }
 .spotlight p { color:var(--data); font-size:14px; line-height:1.45; margin:10px 0 15px; }
 .spotlight-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 .spotlight .button { border-radius:24px; font-size:13px; }
-#why-lead { color:var(--data); font-size:12px; background:none; border:0; padding:8px 4px; text-decoration:underline; text-underline-offset:3px; }
-#plan-reason { width:min(480px,92vw); max-height:88dvh; border:none; border-radius:20px; padding:24px; color:var(--ink); overflow-wrap:anywhere; }
-#plan-reason::backdrop { background:#17171b55; backdrop-filter:blur(5px); }
-#plan-reason form { float:right; margin-left:10px; }
-#plan-reason h3 { margin:18px 0 4px; font-size:15px; }
-#plan-reason p { margin:6px 0; font-size:14px; color:var(--data); line-height:1.5; }
 .spotlight .button.primary:hover { background:var(--brand-dark); color:white; }
 #intent-chart { margin-top:12px; }
 .intent { display:grid; grid-template-columns: 9em 1fr 2em; gap:12px; align-items:center; width:100%; padding:4px 7px; min-height:30px; border:none; border-radius:7px; text-align:left; background:none; font-size:13px; }
@@ -858,7 +900,7 @@ select:hover { border-color:#aaaab1; }
   .chart-heading h2 { font-size:16px; }
   .metric small, .channel, .deadline, .intent, .legend-filter { font-size:11px; }
   .channel, .deadline { gap:6px; min-height:32px; }
-  .spotlight .danffy { max-height:155px; }
+  .spotlight .danffy { max-width:175px; }
   .spotlight h2 { font-size:18px; }
   .selection { position:static; color:var(--ink); background:white; box-shadow:none; }
 }
