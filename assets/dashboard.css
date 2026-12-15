@@ -371,6 +371,14 @@ body:has(#panel-overview:not([hidden]) .selection:not([hidden])) #danffy-tip { d
 .ask-heading, #ask-form, .ask-actions, .ask-trend { display:flex; align-items:center; gap:8px; }
 .ask-heading, .ask-trend { justify-content:space-between; margin:16px 0; }
 .ask-heading h2 { font-size:20px; letter-spacing:-.03em; }
+.local-ai, #ai-reply { padding:12px; margin:12px 0; background:var(--surface-muted); border-radius:14px; font-size:14px; }
+.local-ai { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; }
+#ai-status, #ai-warning { margin-top:4px; line-height:1.4; }
+#assistant #ai-status.urgent { color:var(--brand-dark); }
+#ai-progress { width:100%; grid-column:1 / -1; accent-color:var(--qualified-mark); }
+#ai-reply { background:var(--qualified-bg); }
+#ai-source { margin-top:6px; font-size:12px; font-weight:600; color:var(--qualified); }
+#ai-answer { margin:8px 0; line-height:1.5; white-space:pre-wrap; }
 #assistant #ask-language { width:auto; padding:6px 26px 6px 8px; }
 #ask-query { flex:1; font-size:14px; }
 #ask-choices { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 18px; }
