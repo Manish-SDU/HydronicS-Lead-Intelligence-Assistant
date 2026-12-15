@@ -179,29 +179,59 @@ h3 { font-size: 13px; line-height: 1.35; }
   filter:drop-shadow(0 5px 4px #49221812);
 }
 .danffy img { display:block; width:100%; height:auto; pointer-events:none; }
-.danffy .danffy-arm { display:none; position:absolute; inset:0; }
+.danffy .danffy-arm, .danffy-eyes { display:none; position:absolute; inset:0; pointer-events:none; }
 .spotlight .danffy { max-width:266px; }
 .next-action .danffy { max-width:204px; }
 @media screen and (prefers-reduced-motion:no-preference) {
   /* The cuts follow transparent space and cross only the forearm at the pivot. */
   .danffy[data-pose="result"] {
+    --left-eye:38.6% 33.6%;
+    --right-eye:48% 34%;
+    --eye-size:3.3% 5.6%;
+    --face:#b69974;
     --arm:67% 0,100% 0,100% 67%,65.6% 67%,65.6% 52%,67% 48%;
     --body:0 0,67% 0,67% 48%,66% 52%,66% 67%,100% 67%,100% 100%,0 100%;
     --pivot:65.6% 59%;
     --lift:-5deg;
   }
   .danffy[data-pose="wave"] {
+    --left-eye:41.8% 38.2%;
+    --right-eye:49.1% 38%;
+    --eye-size:2.9% 5%;
+    --face:#bb9972;
     --arm:0 0,17% 0,17% 29%,20% 29%,20% 43%,13% 51%,0 51%;
     --body:17% 0,100% 0,100% 100%,0 100%,0 51%,12.5% 51%,20% 42.5%,20% 29%,17% 29%;
     --pivot:16.6% 46.5%;
     --lift:13deg;
   }
   .danffy[data-pose="wrench"] {
+    --left-eye:40.7% 28%;
+    --right-eye:50% 28%;
+    --eye-size:3.4% 6%;
+    --face:#b39a7d;
     --arm:70% 26%,90% 26%,90% 66%,69% 66%,69% 49%;
     --body:0 0,100% 0,100% 26%,70% 26%,69.5% 49%,69.5% 66%,100% 66%,100% 100%,0 100%;
     --pivot:69% 57%;
     --lift:-9deg;
   }
+  /* Cover only the eye sockets, then move the original eyes over them. */
+  .danffy-eyes {
+    display:block;
+    background:radial-gradient(ellipse var(--eye-size) at var(--left-eye),var(--face) 88%,transparent),
+               radial-gradient(ellipse var(--eye-size) at var(--right-eye),var(--face) 88%,transparent);
+  }
+  .danffy-eyes img {
+    position:absolute;
+    inset:0;
+    clip-path:ellipse(var(--eye-size) at var(--eye));
+    transform-origin:var(--eye);
+    translate:var(--look-x,0%) var(--look-y,0%);
+    transition:translate .16s ease-out;
+    animation:danffy-blink 5.4s ease-in-out infinite;
+  }
+  .danffy-eyes img:first-child { --eye:var(--left-eye); }
+  .danffy-eyes img:last-child { --eye:var(--right-eye); }
+  #launcher-pose .danffy-eyes img { animation-delay:-2.1s; }
   :is(.spotlight, #launcher-pose) .danffy {
     transform-origin:50% 96%;
     animation:danffy-breathe 5s ease-in-out infinite;
@@ -210,17 +240,31 @@ h3 { font-size: 13px; line-height: 1.35; }
   :is(.spotlight, .next-action, #danffy-launch, #assistant-pose):is(:hover, :focus-within) .danffy {
     animation-play-state:paused;
   }
-  :is(.spotlight, .next-action, #danffy-launch, #assistant-pose):is(:hover, :focus-within) .danffy img:first-child {
+  .danffy > img:first-child {
     clip-path:polygon(var(--body));
   }
-  :is(.spotlight, .next-action, #danffy-launch, #assistant-pose):is(:hover, :focus-within) .danffy-arm {
+  .danffy .danffy-arm {
     display:block;
     clip-path:polygon(var(--arm));
     transform-origin:var(--pivot);
+    animation:danffy-idle 7s ease-in-out infinite;
+  }
+  #launcher-pose .danffy-arm { animation-delay:-3s; }
+  :is(.spotlight, .next-action, #danffy-launch, #assistant-pose):is(:hover, :focus-within) .danffy-arm {
     animation:danffy-gesture 1.15s ease-in-out;
   }
+  @keyframes danffy-blink {
+    0%, 33%, 37%, 90%, 94%, 100% { transform:scaleY(1); }
+    35%, 92% { transform:scaleY(.09); }
+  }
+  @keyframes danffy-idle {
+    0%, 12%, 31%, 100% { transform:rotate(0); }
+    17%, 26% { transform:rotate(calc(var(--lift) * .75)); }
+    21% { transform:rotate(calc(var(--lift) * -.15)); }
+  }
   @keyframes danffy-breathe {
-    50% { transform:translateY(-1%) rotate(.8deg); }
+    45% { transform:translateY(-1.8%) rotate(1deg); }
+    75% { transform:translateY(-.4%) rotate(-.6deg); }
   }
   @keyframes danffy-gesture {
     24%, 65% { transform:rotate(var(--lift)); }

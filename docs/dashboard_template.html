@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=18">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=19">
 </head>
 <body>
   <div class="app-shell">
@@ -335,8 +335,27 @@
       return `<span class="danffy" data-pose="${pose}">
         <img src="${src}" alt="${alt}">
         <img class="danffy-arm" src="${src}" alt="" aria-hidden="true">
+        <span class="danffy-eyes" aria-hidden="true">
+          <img src="${src}" alt=""><img src="${src}" alt="">
+        </span>
       </span>`;
     }
+
+    const spotlight = $("spotlight");
+    spotlight.addEventListener("pointermove", event => {
+      if (event.pointerType === "touch" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const eyes = spotlight.querySelector(".danffy-eyes");
+      if (!eyes) return;
+      const face = eyes.getBoundingClientRect();
+      const x = event.clientX - face.left - face.width * .45;
+      const y = event.clientY - face.top - face.height * .35;
+      const distance = Math.max(40, Math.hypot(x, y));
+      eyes.style.setProperty("--look-x", `${.85 * x / distance}%`);
+      eyes.style.setProperty("--look-y", `${.7 * y / distance}%`);
+    });
+    spotlight.addEventListener("pointerleave", () => {
+      spotlight.querySelector(".danffy-eyes")?.removeAttribute("style");
+    });
 
     const workflowStages = ["Pending", "To do", "Ready to send", "Completed", "Linked", "Rejected"];
     const openTask = row => row.workflow === "To do" || row.workflow === "Ready to send";
