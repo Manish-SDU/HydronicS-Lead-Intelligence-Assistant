@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e2000f">
   <title>Lead Desk</title>
   <link rel="icon" type="image/x-icon" href="./assets/danfoss-favicon.ico">
-  <link rel="stylesheet" href="./assets/dashboard.css?v=27">
+  <link rel="stylesheet" href="./assets/dashboard.css?v=28">
 </head>
 <body>
   <div class="app-shell">
@@ -155,7 +155,7 @@
 
         <section id="add-signal" class="panel add-panel hidden" aria-labelledby="add-title">
       <div class="panel-heading">
-        <div><h2 id="add-title">Add a signal</h2><p>Classify a new signal or import the sample workbook.</p></div>
+        <div><h2 id="add-title">Add a signal</h2><p>Classify a new signal or import a workbook.</p></div>
         <button id="back-button" class="button" type="button">Back to leads</button>
       </div>
       <div id="local-tools" class="local-tools hidden">
@@ -226,6 +226,8 @@
             <option value="1.5">Qwen 2.5 · 1.5B · ~900 MB</option>
           </select>
           <progress id="ai-progress" max="1" hidden></progress>
+          <button id="ai-remove" type="button" hidden></button>
+          <small id="ai-cache-status" role="status"></small>
         </div>
         <form id="ask-form">
           <input id="ask-query" type="search" maxlength="200" required autocomplete="off">
@@ -1306,8 +1308,7 @@
       $("ask-panel").hidden = !asking;
       for (const id of ["assistant-chart","learning","assistant-content","assistant-note"]) $(id).hidden = asking;
       $("assistant").scrollTop = 0;
-      $("assistant-storage").textContent = storageError || (sourceRows === SNAP.rows
-        ? "Local only · No auto-send" : "Session only · No auto-send");
+      $("assistant-storage").textContent = storageError;
       if (asking) {
         $("assistant-pose").innerHTML = mascotArt({status:"Qualified"});
         drawAsk();
@@ -1344,7 +1345,7 @@
               ${stages.includes(row.status) && (row.workflow === "Completed" || row.outcome) ? `<label>Sales outcome
                 <select data-outcome="${index}"><option value="">Not recorded</option>
                 ${["Won","Lost"].map(value => `<option ${row.outcome === value ? "selected" : ""}>${value}</option>`).join("")}</select></label>` : ""}
-              ${item.draft ? `<small>To: ${escapeHtml(row.recipient)}${row.recipient.endsWith(".example") ? " (demo)" : ""}</small><p class="evidence">${escapeHtml(item.draft)}</p><button class="button" data-copy="${index}">Copy draft</button>` : ""}
+              ${item.draft ? `<small>To: ${escapeHtml(row.recipient)}</small><p class="evidence">${escapeHtml(item.draft)}</p><button class="button" data-copy="${index}">Copy draft</button>` : ""}
               ${openTask(row) || row.workflow === "Completed" ? `<button class="button" data-task="${index}">${openTask(row) ? "Mark complete" : "Reopen task"}</button>` : ""}
               <button class="button" data-undo="${index}">Undo decision</button></details>
               ${email}</div>`;
@@ -1386,7 +1387,7 @@
             `<option ${name === edits.owner ? "selected" : ""}>${escapeHtml(name)}</option>`).join("")}</select>`
             : `<input id="plan-owner" required pattern=".*\\S.*" value="${escapeHtml(edits.owner)}">`}</label>
           <label>Next step<textarea id="plan-action" required rows="3">${escapeHtml(edits.action)}</textarea></label>
-          ${draft ? `<label>Customer email${activePlan.recipient.endsWith(".example") ? " · demo address, not deliverable" : ""}
+          ${draft ? `<label>Customer email
             <input id="plan-recipient" type="email" required autocomplete="off" placeholder="Customer email" value="${escapeHtml(edits.recipient)}"></label>
             <details class="disclosure"><summary>Email draft</summary><textarea id="plan-draft" aria-label="Email draft" required rows="7">${escapeHtml(edits.draft)}</textarea></details>` : ""}
           ${activePlan.rank >= 2 ? `<div class="plan-ai">
@@ -1619,15 +1620,17 @@
         return {value,from:label(first),to:first === last ? "" : label(last)};
       });
       const description = periods.map(({from,to,value}) => `${from}${to ? ` – ${to}` : ""}: ${value}`).join("; ");
+      const range = new Intl.DateTimeFormat(askText("en-GB","da-DK"), {
+        day:"numeric",month:"short",year:"numeric",timeZone:"UTC"
+      }).formatRange(start,Date.parse(dates.at(-1)));
       return `<div class="ask-trend">
-        <strong>${title} · ${dates.length}</strong>
-        <small>${escapeHtml(dates[0])} – ${escapeHtml(dates.at(-1))}</small>
-        <svg viewBox="0 0 286 142" role="img" aria-label="${title}: ${description}">
+        <div class="trend-heading"><span>${title} · ${dates.length}</span><small>${range}</small></div>
+        <svg viewBox="0 0 286 136" role="img" aria-label="${title}: ${description}">
           ${Array.from({length:ticks+1},(_,i) => `<line x1="26" x2="282" y1="${y(i*step)}" y2="${y(i*step)}"/>
             <text x="21" y="${y(i*step)+4}" text-anchor="end">${i*step}</text>`).join("")}
           <path d="M26 22V100H282"/>
           ${periods.map(({from,to,value},i) => `<g transform="translate(${26+slot*(i+.5)} 0)" text-anchor="middle">
-            <rect x="-16" width="32" y="${y(value)}" height="${100-y(value)}" rx="4"/>
+            <rect x="-7" width="14" y="${y(value)}" height="${100-y(value)}" rx="3"/>
             <text class="trend-count" y="${y(value)-6}">${value}</text>
             <text y="117">${from}${to ? " –" : ""}</text><text y="131">${to}</text>
           </g>`).join("")}
@@ -1638,6 +1641,59 @@
     let aiState = "off";
     let aiError = "";
     let planTarget = null;
+    let removingModel = false;
+
+    // Match only this model's files, including incomplete downloads and both GPU variants.
+    async function modelFiles(size) {
+      const files = [];
+      for (const name of await caches.keys()) {
+        if (!["webllm/model","webllm/config","webllm/wasm"].includes(name)) continue;
+        const cache = await caches.open(name);
+        for (const request of await cache.keys()) {
+          const url = new URL(request.url);
+          const model = url.origin === "https://huggingface.co" &&
+            url.pathname.startsWith(`/mlc-ai/Qwen2.5-${size}B-Instruct-q4f`);
+          const runtime = url.origin === "https://raw.githubusercontent.com" &&
+            url.pathname.startsWith("/mlc-ai/binary-mlc-llm-libs/") && url.pathname.includes(`/Qwen2-${size}B-Instruct-q4f`);
+          if (model || runtime) files.push({cache,request});
+        }
+      }
+      return files;
+    }
+
+    async function showModelStorage() {
+      const button = $("ai-remove");
+      const size = $("ai-model").value;
+      button.hidden = true;
+      if (aiWorker || removingModel || !("caches" in window)) return;
+      try {
+        const files = await modelFiles(size);
+        if (aiWorker || removingModel || size !== $("ai-model").value) return;
+        button.textContent = askText(`Remove ${size}B download`, `Fjern ${size}B-download`);
+        button.hidden = !files.length;
+      } catch (error) {
+        $("ai-cache-status").textContent = error.message;
+      }
+    }
+
+    $("ai-remove").onclick = async () => {
+      const size = $("ai-model").value;
+      if (aiWorker || removingModel || !confirm(askText(`Remove Qwen ${size}B from this browser? You can download it again.`,
+        `Fjern Qwen ${size}B fra denne browser? Du kan hente modellen igen.`))) return;
+      removingModel = true;
+      drawAI();
+      try {
+        const files = await modelFiles(size);
+        await Promise.all(files.map(({cache,request}) => cache.delete(request)));
+        if ((await modelFiles(size)).length) throw new Error(askText("Some model files remain. Try again.","Nogle modelfiler er tilbage. Prøv igen."));
+        $("ai-cache-status").textContent = askText("Download removed.","Download fjernet.");
+      } catch (error) {
+        $("ai-cache-status").textContent = error.message;
+      } finally {
+        removingModel = false;
+        drawAI();
+      }
+    };
 
     function suggestPlan(row, target) {
       if (aiState !== "ready") return;
@@ -1671,7 +1727,9 @@
       const loading = aiState === "loading";
       const writing = aiState === "writing";
       const size = $("ai-model").value;
-      $("ai-model").disabled = Boolean(aiWorker);
+      $("ai-model").disabled = Boolean(aiWorker) || removingModel;
+      $("ai-toggle").disabled = removingModel;
+      showModelStorage();
       $("ai-title").textContent = t("Local AI","Lokal AI");
       $("ai-toggle").textContent = loading || writing ? t("Stop","Stop") : aiWorker
         ? t("Turn off","Slå fra") : t("Enable AI","Aktivér AI");
@@ -1715,8 +1773,9 @@
       drawAI();
     }
 
-    $("ai-model").onchange = () => { aiError = ""; drawAI(); };
+    $("ai-model").onchange = () => { aiError = ""; $("ai-cache-status").textContent = ""; drawAI(); };
     $("ai-toggle").onclick = () => {
+      $("ai-cache-status").textContent = "";
       if (aiWorker) {
         stopAI();
         clearAIReply();

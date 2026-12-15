@@ -377,6 +377,10 @@ body:has(#panel-overview:not([hidden]) .selection:not([hidden])) #danffy-tip { d
 #assistant #ai-status.urgent { color:var(--brand-dark); }
 #ai-progress { width:100%; grid-column:1 / -1; accent-color:var(--qualified-mark); }
 #ai-model { grid-column:1 / -1; min-width:0; }
+#ai-remove, #ai-cache-status { grid-column:1 / -1; }
+#ai-remove { justify-self:start; background:none; border:0; padding:3px 0; color:var(--muted); font-size:12px; }
+#ai-remove:hover, #ai-remove:focus-visible { color:var(--brand-dark); text-decoration:underline; }
+#assistant #ai-cache-status:empty { display:none; }
 .plan-ai, #queue-insights:not(:empty) { padding:10px 12px; margin-bottom:8px; border-radius:12px; background:var(--surface-muted); font-size:13px; }
 #assistant #queue-insights summary { padding:0; gap:10px; }
 #queue-insights summary::after { flex-shrink:0; }
@@ -399,11 +403,14 @@ body:has(#panel-overview:not([hidden]) .selection:not([hidden])) #danffy-tip { d
 #ask-result { border-top:1px solid var(--line); padding-top:14px; }
 #ask-result:empty { display:none; }
 #ask-result h3 { margin:0 0 5px; }
-.ask-trend { margin:16px 0; font-size:14px; break-inside:avoid; }
-.ask-trend svg { display:block; width:100%; max-width:370px; margin:6px auto 0; font-size:11px; fill:var(--muted); font-variant-numeric:tabular-nums; }
-.ask-trend line { stroke:var(--line); stroke-dasharray:3 3; }
-.ask-trend path { fill:none; stroke:var(--muted); }
-.ask-trend rect, .trend-count { fill:var(--activity); font-weight:700; }
+.ask-trend { margin:18px 0 14px; font-size:13px; font-weight:400; break-inside:avoid; }
+.trend-heading { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:4px 10px; }
+#assistant .trend-heading small { font-size:12px; }
+.ask-trend svg { display:block; width:100%; max-width:330px; margin:6px auto 0; font-size:10.5px; fill:var(--muted); font-variant-numeric:tabular-nums; }
+.ask-trend line { stroke:var(--line); stroke-width:.75; stroke-dasharray:2 3; }
+.ask-trend path { fill:none; stroke:var(--line); }
+.ask-trend rect { fill:var(--brand); }
+.trend-count { fill:var(--brand-dark); font-weight:500; }
 .ask-bar {
   display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 10px;
   width:100%; padding:10px 6px; border:none; border-radius:9px; background:transparent;
